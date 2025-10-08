@@ -1,9 +1,9 @@
 #include "definitions.h"
 #include "ioctls.h"
 
-#define drv_device L"\\Device\\{SotDriver3}"
-#define drv_dos_device L"\\DosDevices\\{SotDriver3}"
-#define drv  L"\\Driver\\{SotDriver3}"
+#define drv_device L"\\Device\\{XorExt}"
+#define drv_dos_device L"\\DosDevices\\{XorExt}"
+#define drv  L"\\Driver\\{XorExt}"
 
 PDEVICE_OBJECT driver_object;
 UNICODE_STRING dev, dos;

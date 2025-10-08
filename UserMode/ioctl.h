@@ -1,4 +1,6 @@
 #pragma once
+#include <Windows.h>
+#include <tlhelp32.h>
 
 //ioctls def
 #define ioctl_read_memory             CTL_CODE(FILE_DEVICE_UNKNOWN, 0x801, METHOD_BUFFERED, FILE_SPECIAL_ACCESS) // Read Memory

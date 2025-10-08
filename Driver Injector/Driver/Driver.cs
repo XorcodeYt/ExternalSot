@@ -184,11 +184,6 @@ namespace Driver_Injector.Driver
             return NT_SUCCESS(ntstatus);
         }
 
-        private bool NT_SUCCESS(int status)
-        {
-            return status >= 0;
-        }
-
         public bool CreateRemoteThread(ulong startAddress)
         {
             var request = new Communication.KCreateThreadRequest
@@ -206,6 +201,10 @@ namespace Driver_Injector.Driver
             return result;
         }
 
+        private bool NT_SUCCESS(int status)
+        {
+            return status >= 0;
+        }
 
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         private static extern IntPtr CreateFile(string lpFileName, uint dwDesiredAccess,
@@ -242,7 +241,7 @@ namespace Driver_Injector.Driver
             public uint dwSize;
             public uint cntUsage;
             public uint th32ProcessID;
-            public IntPtr th32DefaultHeapID;
+            public IntPtr th32DefaultHeapID; 
             public uint th32ModuleID;
             public uint cntThreads;
             public uint th32ParentProcessID;
