@@ -19,11 +19,11 @@ bool WriteFloat(uintptr_t address, float value) {
     return result;
 }
 
-uint64_t ReadULong(uint64_t address)
+ULONGLONG ReadULong(ULONGLONG address)
 {
-    uint64_t value = 0;
+    ULONGLONG value = 0;
 
-    if (!comDriver::ReadMemory(address, reinterpret_cast<ULONGLONG>(&value), sizeof(value)))
+    if (!comDriver::ReadMemory(address, value, sizeof(value)))
     {
         std::cerr << "[-] Failed to read ulong at 0x"
             << std::hex << address << std::dec << std::endl;
@@ -32,3 +32,4 @@ uint64_t ReadULong(uint64_t address)
 
     return value;
 }
+

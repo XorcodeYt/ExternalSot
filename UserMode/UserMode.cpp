@@ -3,6 +3,7 @@
 #include <string>
 #include <iostream>
 #include <conio.h>
+#include <cmath>
 
 #include "utils.h"
 
@@ -39,25 +40,25 @@ int main()
     std::cout << "PID: " << comDriver::pid << std::endl;
     std::cout << "Handle: 0x" << std::hex << reinterpret_cast<uintptr_t>(comDriver::hDriver) << std::dec << std::endl;
 
-    uintptr_t base     = static_cast<uintptr_t>(comDriver::GetModuleBase(targetName));
+    ULONGLONG base     = comDriver::GetModuleBase(targetName);
     if (base == 0) {
         std::cerr << "base == 0\n";
         return 1;
 	}
 
-	uintptr_t uWorld   = static_cast<uintptr_t>(ReadULong(base + GWorld));
+    ULONGLONG uWorld   = ReadULong(base + GWorld);
     if (uWorld == 0) {
         std::cerr << "uWorld == 0\n";
         return 1;
 	}
 
-	uintptr_t gNames   = static_cast<uintptr_t>(ReadULong(base + GNames));
+    ULONGLONG gNames   = ReadULong(base + GNames);
     if (gNames == 0) {
         std::cerr << "gNames == 0\n";
         return 1;
     }
 
-	uintptr_t gObjects = static_cast<uintptr_t>(ReadULong(base + GObjects));
+    ULONGLONG gObjects = ReadULong(base + GObjects);
     if (gObjects == 0) {
         std::cerr << "gObjects == 0\n";
         return 1;
@@ -74,45 +75,51 @@ int main()
     _getch();
 
 
-    uint64_t gameInstance = ReadULong(uWorld + UWorld::OwningGameInstance);
+    ULONGLONG gameInstance = ReadULong(uWorld + UWorld::OwningGameInstance);
     if (gameInstance == 0) {
         std::cerr << "gameInstance == 0\n";
         return 1;
     }
 
-    uint64_t localPlayersArray = ReadULong(gameInstance + UGameInstance::LocalPlayers);
+    ULONGLONG localPlayersArray = ReadULong(gameInstance + UGameInstance::LocalPlayers);
     if (localPlayersArray == 0) {
         std::cerr << "localPlayersArray == 0\n";
         return 1;
     }
 
-    uint64_t localPlayer = ReadULong(localPlayersArray);
+    ULONGLONG localPlayer = ReadULong(localPlayersArray);
     if (localPlayer == 0) {
         std::cerr << "localPlayer == 0\n";
         return 1;
     }
 
-    uint64_t playerController = ReadULong(localPlayer + UPlayer::PlayerController);
+    ULONGLONG playerController = ReadULong(localPlayer + UPlayer::PlayerController);
     if (playerController == 0) {
         std::cerr << "playerController == 0\n";
         return 1;
     }
 
-    uint64_t acknowledgedPawn = ReadULong(playerController + APlayerController::AcknowledgedPawn);
+    ULONGLONG acknowledgedPawn = ReadULong(playerController + APlayerController::AcknowledgedPawn);
     if (acknowledgedPawn == 0) {
         std::cerr << "acknowledgedPawn == 0\n";
         return 1;
     }
 
-    uint64_t wieldedItemComponent = ReadULong(acknowledgedPawn + AAthenaCharacter::WieldedItemComponent);
+    ULONGLONG wieldedItemComponent = ReadULong(acknowledgedPawn + AAthenaCharacter::WieldedItemComponent);
     if (wieldedItemComponent == 0) {
         std::cerr << "wieldedItemComponent == 0\n";
         return 1;
     }
 
-    uint64_t currentlyWieldedItem = ReadULong(wieldedItemComponent + UWieldedItemComponent::CurrentlyWieldedItem);
+    ULONGLONG currentlyWieldedItem = ReadULong(wieldedItemComponent + UWieldedItemComponent::CurrentlyWieldedItem);
     if (currentlyWieldedItem == 0) {
         std::cerr << "currentlyWieldedItem == 0\n";
+        return 1;
+    }
+
+    float reloadDuration = static_cast<float>(ReadULong(currentlyWieldedItem + AProjectileWeapon::WeaponParameters +WeaponParameters::ReloadDuration));
+    if (reloadDuration == 0) {
+        std::cerr << "reloadDuration == 0\n";
         return 1;
     }
 
@@ -120,10 +127,21 @@ int main()
 
     while (true) {
         try {
-
-			WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, fov);
+            // FOV
+            WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, fov);
             WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::FirstPersonCamera + CameraComponent::FieldOfView, fov);
-			WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::InAimFOV, fov);
+
+            if (std::abs(reloadDuration - 2.1f) < 0.05f ||
+                std::abs(reloadDuration - 2.3f) < 0.05f ||
+                std::abs(reloadDuration - 1.7f) < 0.05f)
+            {
+                WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::InAimFOV, fov);
+
+                // QS
+                WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::IntoAimingDuration, 0.f);
+                WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::RecoilDuration, 0.f);
+                WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::EquipDuration, 0.f);
+            }
         }
         catch (const std::exception& e) {
             std::cerr << "Exception: " << e.what() << std::endl;

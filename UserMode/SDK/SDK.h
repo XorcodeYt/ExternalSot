@@ -2,58 +2,68 @@
 #include <Windows.h>
 
 // BASE
-static const uintptr_t GWorld   = 0x8BF8DD0;
-static const uintptr_t GNames   = 0x8B1CF88;
-static const uintptr_t GObjects = 0x8B21148 - 0x8;
+static const ULONGLONG GWorld   = 0x8BF8DD0;
+static const ULONGLONG GNames   = 0x8B1CF88;
+static const ULONGLONG GObjects = 0x8B21148 - 0x8;
 
 struct UWorld
 {
-    static const uintptr_t OwningGameInstance = 0x250;
+    static const ULONGLONG OwningGameInstance = 0x250;
 };
 
 struct UGameInstance
 {
-    static const uintptr_t LocalPlayers = 0x38;
+    static const ULONGLONG LocalPlayers = 0x38;
 };
 
 struct UPlayer
 {
-    static const uintptr_t PlayerController = 0x30;
+    static const ULONGLONG PlayerController = 0x30;
 };
 
 struct APlayerController
 {
-    static const uintptr_t AcknowledgedPawn = 0x410;
+    static const ULONGLONG AcknowledgedPawn = 0x410;
 };
 
 // FOV
 struct AProjectileWeapon
 {
-    static const uintptr_t WeaponParameters = 0x848;
+    static const ULONGLONG WeaponParameters = 0x848;
 };
 
 struct WeaponParameters
 {
-    static const uintptr_t InAimFOV = 0x198;
+    static const ULONGLONG InAimFOV = 0x198;
+    static const ULONGLONG EquipDuration = 0x0C;
+    static const ULONGLONG IntoAimingDuration = 0x10;
+    static const ULONGLONG RecoilDuration = 0x14;
+    static const ULONGLONG ReloadDuration = 0x18;
+    static const ULONGLONG InaccuracySeed = 0x54;
+    static const ULONGLONG ProjectileDistributionMaxAngle = 0x58;
+    static const ULONGLONG SecondsUntilZoomStarts = 0x178;
+    static const ULONGLONG AmmoParams = 0x80;
+    static const ULONGLONG HipFireProjectileShotParams = 0x1c;
+    static const ULONGLONG AimDownSightsProjectileShotParams = 0x38;
 };
 
 struct AAthenaPlayerCharacter
 {
-    static const uintptr_t FirstPersonCamera = 0xdd0;
-    static const uintptr_t CameraFOVWhenSprinting = 0xF50;
+    static const ULONGLONG FirstPersonCamera = 0xdd0;
+    static const ULONGLONG CameraFOVWhenSprinting = 0xF50;
 };
 
 struct AAthenaCharacter
 {
-    static const uintptr_t WieldedItemComponent = 0x870;
+    static const ULONGLONG WieldedItemComponent = 0x870;
 };
 
 struct UWieldedItemComponent
 {
-    static const uintptr_t CurrentlyWieldedItem = 0x2E0;
+    static const ULONGLONG CurrentlyWieldedItem = 0x2E0;
 };
 
 struct CameraComponent
 {
-	static const uintptr_t FieldOfView = 0x2d0;
+	static const ULONGLONG FieldOfView = 0x2d0;
 };
