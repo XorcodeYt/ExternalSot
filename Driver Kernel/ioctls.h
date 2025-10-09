@@ -48,4 +48,3 @@ typedef struct _k_create_thread_request {
 	ULONG pid;
 	ULONGLONG start_address;
 } k_create_thread_request, * pk_create_thread_request;
-

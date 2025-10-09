@@ -1,0 +1,59 @@
+#pragma once
+#include <Windows.h>
+
+// BASE
+static const uintptr_t GWorld   = 0x8BF8DD0;
+static const uintptr_t GNames   = 0x8B1CF88;
+static const uintptr_t GObjects = 0x8B21148 - 0x8;
+
+struct UWorld
+{
+    static const uintptr_t OwningGameInstance = 0x250;
+};
+
+struct UGameInstance
+{
+    static const uintptr_t LocalPlayers = 0x38;
+};
+
+struct UPlayer
+{
+    static const uintptr_t PlayerController = 0x30;
+};
+
+struct APlayerController
+{
+    static const uintptr_t AcknowledgedPawn = 0x410;
+};
+
+// FOV
+struct AProjectileWeapon
+{
+    static const uintptr_t WeaponParameters = 0x848;
+};
+
+struct WeaponParameters
+{
+    static const uintptr_t InAimFOV = 0x198;
+};
+
+struct AAthenaPlayerCharacter
+{
+    static const uintptr_t FirstPersonCamera = 0xdd0;
+    static const uintptr_t CameraFOVWhenSprinting = 0xF50;
+};
+
+struct AAthenaCharacter
+{
+    static const uintptr_t WieldedItemComponent = 0x870;
+};
+
+struct UWieldedItemComponent
+{
+    static const uintptr_t CurrentlyWieldedItem = 0x2E0;
+};
+
+struct CameraComponent
+{
+	static const uintptr_t FieldOfView = 0x2d0;
+};
