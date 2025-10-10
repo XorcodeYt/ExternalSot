@@ -13,21 +13,29 @@ bool WriteFloat(uintptr_t address, float value) {
 
     std::memcpy(unmanagedPointer, buffer, sizeof(float));
 
-    bool result = comDriver::WriteMemory(address, reinterpret_cast<uint64_t>(unmanagedPointer), sizeof(float));
+    bool result = comDriver::WriteMemory(
+        reinterpret_cast<uintptr_t>(unmanagedPointer),
+        address,
+        sizeof(float)
+    );
 
     std::free(unmanagedPointer);
     return result;
 }
 
-ULONGLONG ReadULong(ULONGLONG address)
+uintptr_t ReadUIntPtr(uintptr_t address)
 {
-    ULONGLONG value = 0;
+    uintptr_t value = 0;
 
-    if (!comDriver::ReadMemory(address, value, sizeof(value)))
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(&value),
+        sizeof(value)
+    ))
     {
-        std::cerr << "[-] Failed to read ulong at 0x"
+        std::cerr << "[-] Failed to read uintptr_t at 0x"
             << std::hex << address << std::dec << std::endl;
-        throw std::runtime_error("ReadULong: DeviceIoControl failed");
+        throw std::runtime_error("ReadUIntPtr: DeviceIoControl failed");
     }
 
     return value;

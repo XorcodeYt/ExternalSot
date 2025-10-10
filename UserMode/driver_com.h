@@ -33,7 +33,7 @@ namespace comDriver {
 		return false;
 	};
 
-    inline bool ReadMemory(ULONGLONG source, ULONGLONG destination, ULONGLONG size) {
+    inline bool ReadMemory(uintptr_t source, uintptr_t destination, uintptr_t size) {
 
         if (hDriver == nullptr || hDriver == INVALID_HANDLE_VALUE) {
             std::cerr << "ReadMemory: driver handle invalide\n";
@@ -47,12 +47,21 @@ namespace comDriver {
 
         KRwRequest req{};
         req.pid = pid;
-        req.src = source;
-        req.dst = destination;
-        req.size = size;
+        req.src = static_cast<ULONGLONG>(source);
+        req.dst = static_cast<ULONGLONG>(destination);
+        req.size = static_cast<ULONGLONG>(size);
 
         DWORD bytesReturned = 0;
-        BOOL ok = DeviceIoControl(hDriver, ioctl_read_memory, &req, static_cast<DWORD>(sizeof(req)), nullptr, 0, &bytesReturned,nullptr);
+        BOOL ok = DeviceIoControl(
+            hDriver,
+            ioctl_read_memory,
+            &req,
+            static_cast<DWORD>(sizeof(req)),
+            nullptr,
+            0,
+            &bytesReturned,
+            nullptr
+        );
 
         if (!ok) {
             DWORD err = GetLastError();
@@ -63,7 +72,7 @@ namespace comDriver {
         return true;
     }
 
-    inline bool WriteMemory(ULONGLONG source, ULONGLONG destination, ULONGLONG size) {
+    inline bool WriteMemory(uintptr_t source, uintptr_t destination, uintptr_t size) {
 
         if (hDriver == nullptr || hDriver == INVALID_HANDLE_VALUE) {
             std::cerr << "WriteMemory: driver handle invalide\n";
@@ -77,12 +86,21 @@ namespace comDriver {
 
         KRwRequest req{};
         req.pid = pid;
-        req.src = source;
-        req.dst = destination;
-        req.size = size;
+        req.src = static_cast<ULONGLONG>(source);
+        req.dst = static_cast<ULONGLONG>(destination);
+        req.size = static_cast<ULONGLONG>(size);
 
         DWORD bytesReturned = 0;
-        BOOL ok = DeviceIoControl(hDriver, ioctl_write_memory, &req, static_cast<DWORD>(sizeof(req)), nullptr, 0, &bytesReturned, nullptr);
+        BOOL ok = DeviceIoControl(
+            hDriver,
+            ioctl_write_memory,
+            &req,
+            static_cast<DWORD>(sizeof(req)),
+            nullptr,
+            0,
+            &bytesReturned,
+            nullptr
+        );
 
         if (!ok) {
             DWORD err = GetLastError();
