@@ -15,11 +15,8 @@ namespace comDriver {
 
 	bool InitDriver() {
 		hDriver = CreateFileW(driverName, 0xC0000000, 3, nullptr, 3, 0, nullptr);
-        if (hDriver == INVALID_HANDLE_VALUE) {
+        if (comDriver::hDriver == INVALID_HANDLE_VALUE) {
             std::wcout << L"CreateFileW failed, err = " << GetLastError() << std::endl;
-        }
-        else {
-            std::wcout << L"Driver handle OK" << std::endl;
         }
 		return hDriver != INVALID_HANDLE_VALUE;
 	};

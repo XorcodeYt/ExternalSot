@@ -7,29 +7,6 @@
 
 #include "utils.h"
 
-DWORD GetProcessIdByName(const std::wstring& processName)
-{
-    DWORD pid = 0;
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == INVALID_HANDLE_VALUE)
-        return 0;
-
-    PROCESSENTRY32W pe;
-    pe.dwSize = sizeof(pe);
-
-    if (Process32FirstW(snap, &pe)) {
-        do {
-            if (_wcsicmp(pe.szExeFile, processName.c_str()) == 0) {
-                pid = pe.th32ProcessID;
-                break;
-            }
-        } while (Process32NextW(snap, &pe));
-    }
-
-    CloseHandle(snap);
-    return pid;
-}
-
 int main()
 {
     std::wstring targetName = L"SotGame.exe";
@@ -38,7 +15,9 @@ int main()
 	comDriver::InitDriver();
 
     std::cout << "PID: " << comDriver::pid << std::endl;
-    std::cout << "Handle: 0x" << std::hex << reinterpret_cast<uintptr_t>(comDriver::hDriver) << std::dec << std::endl;
+    if (comDriver::hDriver != INVALID_HANDLE_VALUE) {
+        std::wcout << L"Driver handle OK" << std::endl;
+    }
 
     uintptr_t base     = comDriver::GetModuleBase(targetName);
     if (base == 0) {
@@ -75,7 +54,7 @@ int main()
     _getch();
 
 
-	float fov = 120.0f;
+	static float fov = 120.0f;
 
     while (true) {
         try {

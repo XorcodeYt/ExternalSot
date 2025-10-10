@@ -1,8 +1,6 @@
 #pragma once
 #include "definitions.h"
 
-
-
 #define ioctl_read_memory             CTL_CODE(FILE_DEVICE_UNKNOWN, 0x801, METHOD_BUFFERED, FILE_SPECIAL_ACCESS) // Read Memory
 
 #define ioctl_write_memory            CTL_CODE(FILE_DEVICE_UNKNOWN, 0x802, METHOD_BUFFERED, FILE_SPECIAL_ACCESS) // Write Memory
