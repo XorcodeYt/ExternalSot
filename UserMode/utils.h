@@ -1,6 +1,7 @@
 #pragma once
 #include "driver_com.h"
 #include "SDK/SDK.h"
+#include "features.h"
 
 bool WriteFloat(uintptr_t address, float value) {
 
@@ -41,6 +42,24 @@ uintptr_t ReadUIntPtr(uintptr_t address)
     return value;
 }
 
+float ReadFloat(uintptr_t address)
+{
+    float value = 0.0f;
+
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(&value),
+        sizeof(value)
+    ))
+    {
+        std::cerr << "[-] Failed to read float at 0x"
+            << std::hex << address << std::dec << std::endl;
+        throw std::runtime_error("ReadFloat: DeviceIoControl failed");
+    }
+
+    return value;
+}
+
 DWORD GetProcessIdByName(const std::wstring& processName)
 {
     DWORD pid = 0;
@@ -62,4 +81,19 @@ DWORD GetProcessIdByName(const std::wstring& processName)
 
     CloseHandle(snap);
     return pid;
+}
+
+void LogError(std::string message) {
+    if (!features::enableDebugLogs) { return; }
+    std::cerr << "[-] " << message << std::endl;
+}
+
+void Log(std::string message) {
+	if (!features::enableDebugLogs) { return; }
+    std::cerr << "[*] " << message << std::endl;
+}
+
+void LogSucces(std::string message) {
+    if (!features::enableDebugLogs) { return; }
+    std::cerr << "[+] " << message << std::endl;
 }

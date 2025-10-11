@@ -4,6 +4,7 @@
 #include <iostream>
 #include <conio.h>
 #include <cmath>
+#include <sstream>
 
 #include "utils.h"
 
@@ -43,50 +44,81 @@ int main()
         return 1;
     }
 
-    std::cout << std::endl;
-    std::cout << "GWorld       : " << "0x" << std::hex << uWorld << std::dec << std::endl;
-    std::cout << "GNames       : " << "0x" << std::hex << gNames << std::dec << std::endl;
-    std::cout << "GObjects     : " << "0x" << std::hex << gObjects << std::dec << std::endl;
-	std::cout << std::endl;
+    std::ostringstream oss;
 
-	////////////////////////////// WAIT FOR GAME START //////////////////////////////
-    std::cout << "Press a key when ur in a game nigga..." << std::endl;
-    _getch();
+    oss << "GWorld       : 0x" << std::hex << uWorld;
+    LogSucces(oss.str());
+    oss.str("");
+    oss.clear();
 
+    oss << "GNames       : 0x" << std::hex << gNames;
+    LogSucces(oss.str());
+    oss.str("");
+    oss.clear();
 
-	static float fov = 120.0f;
+    oss << "GObjects     : 0x" << std::hex << gObjects;
+    LogSucces(oss.str());
+    oss.str("");
+    oss.clear();
 
     while (true) {
         try {
-
             uintptr_t gameInstance = ReadUIntPtr(uWorld + UWorld::OwningGameInstance);
-            if (!gameInstance) { std::cerr << "gameInstance == 0\n"; continue; }
+            if (!gameInstance) { LogError("gameInstance == 0\n"); continue; }
 
             uintptr_t localPlayersArray = ReadUIntPtr(gameInstance + UGameInstance::LocalPlayers);
-            if (!localPlayersArray) { std::cerr << "localPlayersArray == 0\n"; continue; }
+            if (!localPlayersArray) { LogError("localPlayersArray == 0\n"); continue; }
 
             uintptr_t localPlayer = ReadUIntPtr(localPlayersArray);
-            if (!localPlayer) { std::cerr << "localPlayer == 0\n"; continue; }
+            if (!localPlayer) { LogError("localPlayer == 0\n"); continue; }
 
             uintptr_t playerController = ReadUIntPtr(localPlayer + UPlayer::PlayerController);
-            if (!playerController) { std::cerr << "playerController == 0\n"; continue; }
+            if (!playerController) { LogError("playerController == 0\n"); continue; }
 
             uintptr_t acknowledgedPawn = ReadUIntPtr(playerController + APlayerController::AcknowledgedPawn);
-            if (!acknowledgedPawn) { std::cerr << "acknowledgedPawn == 0\n"; continue; }
+            if (!acknowledgedPawn) { LogError("acknowledgedPawn == 0\n"); continue; }
 
             uintptr_t wieldedItemComponent = ReadUIntPtr(acknowledgedPawn + AAthenaCharacter::WieldedItemComponent);
-            if (!wieldedItemComponent) { std::cerr << "wieldedItemComponent == 0\n"; continue; }
+            if (!wieldedItemComponent) { LogError("wieldedItemComponent == 0\n"); continue; }
 
+            //WEAPON
             uintptr_t currentlyWieldedItem = ReadUIntPtr(wieldedItemComponent + UWieldedItemComponent::CurrentlyWieldedItem);
-            if (!currentlyWieldedItem) { std::cerr << "currentlyWieldedItem == 0\n"; continue; }
+            if (!currentlyWieldedItem) { LogError("currentlyWieldedItem == 0\n"); continue; }
 
             uintptr_t weaponParams = ReadUIntPtr(currentlyWieldedItem + AProjectileWeapon::WeaponParameters);
-            float reloadDuration = static_cast<float>(ReadUIntPtr(weaponParams + WeaponParameters::ReloadDuration));
+			if (!weaponParams) { LogError("weaponParams == 0\n"); continue; }
 
-            std::cout << "ReloadDuration: " << reloadDuration << std::endl;
+            float reloadDuration = ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::ReloadDuration);
+			if (reloadDuration == 0.0f) { LogError("reloadDuration == 0\n"); continue; }
+
+			//CAMERA / FOV
+            uintptr_t playerCameraManager = ReadUIntPtr(playerController + APlayerController::PlayerCameraManager);
+			uintptr_t cameraCache = playerCameraManager + APlayerCameraManager::CameraCache;
+
+            float playerFov = ReadFloat(cameraCache + FCameraCacheEntry::POV + FMinimalViewInfo::FOV);
+            if (playerFov == 0.0f) { LogError("reloadDuration == 0\n"); continue; }
+
+            float fov = 120.0f / playerFov * 78;
+
+			// WITH WEAPON EQUIPPED
+            if (std::fabs(reloadDuration - 2.1f) < 0.05f ||
+                std::fabs(reloadDuration - 2.3f) < 0.05f ||
+                std::fabs(reloadDuration - 1.7f) < 0.05f)
+            {
+                //QS VALUES A CHANGER
+				WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::IntoAimingDuration, 0.0f);
+                WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::EquipDuration, 0.0f);
+                WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::RecoilDuration, 0.0f);
+                if (std::fabs(reloadDuration - 2.3f) < 0.05f)
+                    WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::SecondsUntilZoomStarts, 0.0f);
+
+                //FOV
+				WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::InAimFOV, fov);
+                WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, fov); 
+            }
         }
         catch (const std::exception& e) {
-            std::cerr << "Exception: " << e.what() << std::endl;
+            LogError(std::string("Exception: ") + e.what());
         };
         Sleep(100);
 	}

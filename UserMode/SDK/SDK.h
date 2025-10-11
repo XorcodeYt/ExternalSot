@@ -1,7 +1,6 @@
 #pragma once
 #include <Windows.h>
 
-// BASE
 static const uintptr_t GWorld   = 0x8BF8DD0;
 static const uintptr_t GNames   = 0x8B1CF88;
 static const uintptr_t GObjects = 0x8B21148 - 0x8;
@@ -24,9 +23,24 @@ struct UPlayer
 struct APlayerController
 {
     static const uintptr_t AcknowledgedPawn = 0x410;
+	static const uintptr_t PlayerCameraManager = 0x430;
 };
 
-// FOV
+struct APlayerCameraManager
+{
+    static const uintptr_t CameraCache = 0x410;
+};
+
+struct FCameraCacheEntry
+{
+    static const uintptr_t POV = 0x10;
+};
+
+struct FMinimalViewInfo
+{
+    static const uintptr_t FOV = 0x28;
+};
+
 struct AProjectileWeapon
 {
     static const uintptr_t WeaponParameters = 0x848;
