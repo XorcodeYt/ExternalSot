@@ -81,15 +81,6 @@ void Cheat::RefreshCheat() {
         uintptr_t ptr4 = ReadUIntPtr(ptr3 + 0x0);
         static float old_fov = ReadFloat(ptr4 + 0x10);
 
-        uintptr_t PopUpNotificationComponent = ReadUIntPtr(playerController + APlayerController::PopUpNotificationComponent);
-        if (!PopUpNotificationComponent) { LogError("pad de PopUpNotificationComponent\n"); return; }
-
-        uintptr_t UserSettings = ReadUIntPtr(PopUpNotificationComponent + PopUpNotificationComponent::settings);
-        if (!UserSettings) { LogError("pad de UserSettings\n"); return; }
-
-        float TestFOV = ReadFloat(UserSettings + PersistentUserGameSettings::FieldOfView);
-        std::cout << TestFOV << "\n";
-
         //fov
         WriteFloat(ptr4 + 0x10, features::FOV ? features::fov_value : old_fov);
 
@@ -129,6 +120,25 @@ void Cheat::RefreshCheat() {
             WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::EquipDuration, features::QS ? 0.0f : 1.0f);
             WriteFloat(ProjectileCooldownServiceSettings + ProjectileCooldownServiceSettings::ProjectileCooldownTime, features::fastShoot ? 0.0001f : 1.0f);
             WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::SecondsUntilZoomStarts, features::fastZoom ? 0.0f : 0.2f);
+        }
+
+        /////////////////////////////// BOUCLE ///////////////////////////////////
+        uintptr_t persistentLevel = ReadUIntPtr(GWorldAddress + UWorld::PersistentLevel);
+        int32_t ActorCount = ReadInt(persistentLevel + Level::AActors + 0x8);
+        uintptr_t ActorList = ReadUIntPtr(persistentLevel + Level::AActors);
+        std::cout << "Actors count: " << ActorCount << " \n";
+
+        for (int i = 0; i < 10; i++) // juste les 10 premiers pour debug
+        {
+            uintptr_t Actor = ReadUIntPtr(ActorList + (i * 0x8));
+            if (!Actor) continue;
+
+            uint32_t idx = ReadUInt32(Actor + 0x18);
+            uint32_t num = ReadUInt32(Actor + 0x1C);
+
+            std::cout << "Actor[" << i << "] index=" << idx
+                << " num=" << num
+                << " addr=0x" << std::hex << Actor << std::dec << "\n";
         }
     }
     catch (const std::exception& e) {

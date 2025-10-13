@@ -61,9 +61,9 @@ INT WINAPI WinMain(HINSTANCE instance, HINSTANCE, PSTR, int cmd_show) {
         return 0;
     }
 
-    //CreateConsole();
+    CreateConsole();
 
-    //Cheat::InitCheat();
+    Cheat::InitCheat();
 
     RECT desktop;
     const HWND hDesktop = GetDesktopWindow();
@@ -224,7 +224,7 @@ INT WINAPI WinMain(HINSTANCE instance, HINSTANCE, PSTR, int cmd_show) {
         ImGui::NewFrame();
 
         Menu::RenderCrosshair();
-        //Cheat::RefreshCheat();
+        Cheat::RefreshCheat();
         Menu::RenderHUD();
         Menu::RenderMenu();        
 
