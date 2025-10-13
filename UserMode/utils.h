@@ -1,9 +1,7 @@
 #pragma once
 #include "driver_com.h"
-#include "SDK/SDK.h"
-#include "features.h"
 
-bool WriteFloat(uintptr_t address, float value) {
+inline bool WriteFloat(uintptr_t address, float value) {
 
     unsigned char buffer[sizeof(float)];
     std::memcpy(buffer, &value, sizeof(float));
@@ -24,7 +22,7 @@ bool WriteFloat(uintptr_t address, float value) {
     return result;
 }
 
-uintptr_t ReadUIntPtr(uintptr_t address)
+inline uintptr_t ReadUIntPtr(uintptr_t address)
 {
     uintptr_t value = 0;
 
@@ -42,7 +40,7 @@ uintptr_t ReadUIntPtr(uintptr_t address)
     return value;
 }
 
-float ReadFloat(uintptr_t address)
+inline float ReadFloat(uintptr_t address)
 {
     float value = 0.0f;
 
@@ -60,7 +58,60 @@ float ReadFloat(uintptr_t address)
     return value;
 }
 
-DWORD GetProcessIdByName(const std::wstring& processName)
+inline int ReadInt(uintptr_t address)
+{
+    int value = 0;
+
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(&value),
+        sizeof(value)
+    ))
+    {
+        std::cerr << "[-] Failed to read int at 0x"
+            << std::hex << address << std::dec << std::endl;
+        throw std::runtime_error("ReadInt: DeviceIoControl failed");
+    }
+
+    return value;
+}
+
+inline uint32_t ReadUInt32(uintptr_t address)
+{
+    uint32_t value = 0;
+
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(&value),
+        sizeof(value)
+    ))
+    {
+        std::cerr << "[-] Failed to read uint32_t at 0x"
+            << std::hex << address << std::dec << std::endl;
+        throw std::runtime_error("ReadUInt32: DeviceIoControl failed");
+    }
+
+    return value;
+}
+
+inline bool ReadBuffer(uintptr_t address, void* buffer, size_t size)
+{
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(buffer),
+        size
+    ))
+    {
+        std::cerr << "[-] Failed to read buffer at 0x"
+            << std::hex << address
+            << " (" << std::dec << size << " bytes)" << std::endl;
+        return false;
+    }
+
+    return true;
+}
+
+inline DWORD GetProcessIdByName(const std::wstring& processName)
 {
     DWORD pid = 0;
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -83,17 +134,25 @@ DWORD GetProcessIdByName(const std::wstring& processName)
     return pid;
 }
 
-void LogError(std::string message) {
-    if (!features::enableDebugLogs) { return; }
+inline void LogError(std::string message) {
     std::cerr << "[-] " << message << std::endl;
 }
 
-void Log(std::string message) {
-	if (!features::enableDebugLogs) { return; }
+inline void Log(std::string message) {
     std::cerr << "[*] " << message << std::endl;
 }
 
-void LogSucces(std::string message) {
-    if (!features::enableDebugLogs) { return; }
+inline void LogSucces(std::string message) {
     std::cerr << "[+] " << message << std::endl;
+}
+
+inline std::string GetFNameFromID(int32_t id)
+{
+    uintptr_t FNameEntry = ReadUIntPtr(GNames + (id / 0x4000) * 0x8); // chunk
+    uintptr_t Entry = ReadUIntPtr(FNameEntry + (id % 0x4000) * 0x8);
+
+    char name[256] = { 0 };
+    ReadBuffer(Entry + 0x10, name, sizeof(name)); // 0x10 = offset vers le string dans FNameEntry
+
+    return std::string(name);
 }

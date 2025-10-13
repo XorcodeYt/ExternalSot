@@ -9,11 +9,11 @@
 
 namespace comDriver {
 
-	ULONG pid;
-	HANDLE hDriver;
-    const wchar_t* driverName = L"\\\\.\\{XorExt}";
+    inline ULONG pid;
+    inline HANDLE hDriver;
+    inline const wchar_t* driverName = L"\\\\.\\{XorExt}";
 
-	bool InitDriver() {
+    inline bool InitDriver() {
 		hDriver = CreateFileW(driverName, 0xC0000000, 3, nullptr, 3, 0, nullptr);
         if (comDriver::hDriver == INVALID_HANDLE_VALUE) {
             std::wcout << L"CreateFileW failed, err = " << GetLastError() << std::endl;
@@ -21,7 +21,7 @@ namespace comDriver {
 		return hDriver != INVALID_HANDLE_VALUE;
 	};
 
-	bool CloseDriver() {
+    inline bool CloseDriver() {
 		if (hDriver && hDriver != INVALID_HANDLE_VALUE) {
 			CloseHandle(hDriver);
 			hDriver = nullptr;

@@ -1,22 +1,18 @@
 #pragma once
 namespace features {
-	//DBG
-	inline bool enableDebugLogs = true;
+	//FOV
+	inline bool FOV = false;
+	inline float fov_value = 110.0f;
+	inline bool noZoom = false;
+	inline bool noSprint = false;
 
-	//QS
+	//Weapon
+	inline bool QS = false;
+	inline bool fastReload = false;
 	inline bool fastShoot = false;
 	inline bool fastScope = false;
-	inline bool fastRecoil = false;
-	inline bool quickSwap = false;
+	inline bool fastZoom = false;
 
-	//FOV
-	inline bool nozoom = false;
-	inline float mainFOV = 110.0f;
-	inline float sprintFOV = 110.0f;
-	inline float aimFOV = 110.0f;
-
-	//MISC
-	inline bool noSpread = false;
-	inline bool freeCam = false;
+	//crosshait
 	inline bool crosshair = false;
 }

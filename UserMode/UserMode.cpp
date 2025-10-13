@@ -1,127 +1,251 @@
-#include <windows.h>
-#include <tlhelp32.h>
-#include <string>
-#include <iostream>
-#include <conio.h>
-#include <cmath>
-#include <sstream>
+#include <dwmapi.h>
+#include <d3d11.h>
+#include "ImGui/imgui.h"
+#include "ImGui/imgui_impl_dx11.h"
+#include "ImGui/imgui_impl_win32.h"
 
-#include "utils.h"
+#include "cheat.h"
+#include "menu.h"
+#include "features.h"
 
-int main()
+#pragma comment(lib, "d3d11.lib")
+#pragma comment(lib, "dwmapi.lib")
+
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+void CreateConsole()
 {
-    std::wstring targetName = L"SotGame.exe";
+    AllocConsole();
 
-    comDriver::pid = static_cast<ULONG>(GetProcessIdByName(targetName));
-	comDriver::InitDriver();
+    FILE* fp;
+    freopen_s(&fp, "CONOUT$", "w", stdout);
 
-    std::cout << "PID: " << comDriver::pid << std::endl;
-    if (comDriver::hDriver != INVALID_HANDLE_VALUE) {
-        std::wcout << L"Driver handle OK" << std::endl;
+    freopen_s(&fp, "CONIN$", "r", stdin);
+
+    freopen_s(&fp, "CONOUT$", "w", stderr);
+
+    std::cout.clear();
+    std::cerr.clear();
+    std::cin.clear();
+
+    std::cout << "[+] Console allocée !" << std::endl;
+}
+
+LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM w_param, LPARAM l_param) {
+    if (ImGui_ImplWin32_WndProcHandler(window, message, w_param, l_param))
+        return 0L;
+
+    switch (message) {
+    case WM_DESTROY:
+        PostQuitMessage(0);
+        return 0L;
     }
+    return DefWindowProc(window, message, w_param, l_param);
+}
 
-    uintptr_t base     = comDriver::GetModuleBase(targetName);
-    if (base == 0) {
-        std::cerr << "base == 0\n";
-        return 1;
-	}
+INT WINAPI WinMain(HINSTANCE instance, HINSTANCE, PSTR, int cmd_show) {
 
-    uintptr_t uWorld   = ReadUIntPtr(base + GWorld);
-    if (uWorld == 0) {
-        std::cerr << "uWorld == 0\n";
-        return 1;
-	}
+    CreateConsole();
 
-    uintptr_t gNames   = ReadUIntPtr(base + GNames);
-    if (gNames == 0) {
-        std::cerr << "gNames == 0\n";
-        return 1;
-    }
+    Cheat::InitCheat();
 
-    uintptr_t gObjects = ReadUIntPtr(base + GObjects);
-    if (gObjects == 0) {
-        std::cerr << "gObjects == 0\n";
-        return 1;
-    }
+    RECT desktop;
+    const HWND hDesktop = GetDesktopWindow();
+    GetWindowRect(hDesktop, &desktop);
 
-    std::ostringstream oss;
+    WNDCLASSEXW wc{};
+    wc.cbSize = sizeof(WNDCLASSEXW);
+    wc.style = CS_HREDRAW | CS_VREDRAW;
+    wc.lpfnWndProc = window_procedure;
+    wc.hInstance = instance;
+    wc.lpszClassName = L"External Overlay Class";
+    RegisterClassExW(&wc);
 
-    oss << "GWorld       : 0x" << std::hex << uWorld;
-    LogSucces(oss.str());
-    oss.str("");
-    oss.clear();
+    const int screenWidth = desktop.right;
+    const int screenHeight = desktop.bottom;
 
-    oss << "GNames       : 0x" << std::hex << gNames;
-    LogSucces(oss.str());
-    oss.str("");
-    oss.clear();
+    HWND window = CreateWindowExW(
+        WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_LAYERED,
+        wc.lpszClassName,
+        L"Overlay",
+        WS_POPUP,
+        0, 0,
+        screenWidth,
+        screenHeight,
+        nullptr,
+        nullptr,
+        wc.hInstance,
+        nullptr
+    );
 
-    oss << "GObjects     : 0x" << std::hex << gObjects;
-    LogSucces(oss.str());
-    oss.str("");
-    oss.clear();
+    SetLayeredWindowAttributes(window, RGB(0, 0, 0), 255, LWA_ALPHA);
 
-    while (true) {
-        try {
-            uintptr_t gameInstance = ReadUIntPtr(uWorld + UWorld::OwningGameInstance);
-            if (!gameInstance) { LogError("gameInstance == 0\n"); continue; }
+    RECT client_area{};
+    GetClientRect(window, &client_area);
+    RECT window_area{};
+    GetWindowRect(window, &window_area);
+    POINT diff{};
+    ClientToScreen(window, &diff);
+    const MARGINS margins{
+        window_area.left + (diff.x - window_area.left),
+        window_area.top + (diff.y - window_area.top),
+        client_area.right,
+        client_area.bottom
+    };
+    DwmExtendFrameIntoClientArea(window, &margins);
 
-            uintptr_t localPlayersArray = ReadUIntPtr(gameInstance + UGameInstance::LocalPlayers);
-            if (!localPlayersArray) { LogError("localPlayersArray == 0\n"); continue; }
+    DXGI_SWAP_CHAIN_DESC sd{};
+    sd.BufferDesc.RefreshRate.Numerator = 60U;
+    sd.BufferDesc.RefreshRate.Denominator = 1U;
+    sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    sd.SampleDesc.Count = 1U;
+    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.BufferCount = 2U;
+    sd.OutputWindow = window;
+    sd.Windowed = TRUE;
+    sd.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+    sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
 
-            uintptr_t localPlayer = ReadUIntPtr(localPlayersArray);
-            if (!localPlayer) { LogError("localPlayer == 0\n"); continue; }
+    constexpr D3D_FEATURE_LEVEL levels[2]{ D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0 };
+    ID3D11Device* device{ nullptr };
+    ID3D11DeviceContext* device_context{ nullptr };
+    IDXGISwapChain* swap_chain{ nullptr };
+    ID3D11RenderTargetView* render_target_view{ nullptr };
+    D3D_FEATURE_LEVEL level{};
 
-            uintptr_t playerController = ReadUIntPtr(localPlayer + UPlayer::PlayerController);
-            if (!playerController) { LogError("playerController == 0\n"); continue; }
+    D3D11CreateDeviceAndSwapChain(
+        nullptr,
+        D3D_DRIVER_TYPE_HARDWARE,
+        nullptr,
+        0U,
+        levels,
+        2U,
+        D3D11_SDK_VERSION,
+        &sd,
+        &swap_chain,
+        &device,
+        &level,
+        &device_context
+    );
 
-            uintptr_t acknowledgedPawn = ReadUIntPtr(playerController + APlayerController::AcknowledgedPawn);
-            if (!acknowledgedPawn) { LogError("acknowledgedPawn == 0\n"); continue; }
+    ID3D11Texture2D* back_buffer{ nullptr };
+    swap_chain->GetBuffer(0, IID_PPV_ARGS(&back_buffer));
+    device->CreateRenderTargetView(back_buffer, nullptr, &render_target_view);
+    back_buffer->Release();
 
-            uintptr_t wieldedItemComponent = ReadUIntPtr(acknowledgedPawn + AAthenaCharacter::WieldedItemComponent);
-            if (!wieldedItemComponent) { LogError("wieldedItemComponent == 0\n"); continue; }
+    ShowWindow(window, cmd_show);
+    UpdateWindow(window);
 
-            //WEAPON
-            uintptr_t currentlyWieldedItem = ReadUIntPtr(wieldedItemComponent + UWieldedItemComponent::CurrentlyWieldedItem);
-            if (!currentlyWieldedItem) { LogError("currentlyWieldedItem == 0\n"); continue; }
+    ImGui::CreateContext();
+    ImGui::StyleColorsDark();
+    ImGui_ImplWin32_Init(window);
+    ImGui_ImplDX11_Init(device, device_context);
 
-            uintptr_t weaponParams = ReadUIntPtr(currentlyWieldedItem + AProjectileWeapon::WeaponParameters);
-			if (!weaponParams) { LogError("weaponParams == 0\n"); continue; }
+    bool running = true;
 
-            float reloadDuration = ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::ReloadDuration);
-			if (reloadDuration == 0.0f) { LogError("reloadDuration == 0\n"); continue; }
+    while (running) {
+        MSG msg;
+        while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&msg);
+            DispatchMessage(&msg);
+            if (msg.message == WM_QUIT)
+                running = false;
+        }
 
-			//CAMERA / FOV
-            uintptr_t playerCameraManager = ReadUIntPtr(playerController + APlayerController::PlayerCameraManager);
-			uintptr_t cameraCache = playerCameraManager + APlayerCameraManager::CameraCache;
+        Cheat::RefreshCheat();
 
-            float playerFov = ReadFloat(cameraCache + FCameraCacheEntry::POV + FMinimalViewInfo::FOV);
-            if (playerFov == 0.0f) { LogError("reloadDuration == 0\n"); continue; }
+        if (GetAsyncKeyState(VK_INSERT) & 1) {
+            Menu::isOpen = !Menu::isOpen;
 
-            float fov = 120.0f / playerFov * 78;
+            LONG ex = GetWindowLong(window, GWL_EXSTYLE);
+            if (Menu::isOpen) {
+                LONG ex = GetWindowLong(window, GWL_EXSTYLE);
+                ex &= ~WS_EX_TRANSPARENT;
+                SetWindowLong(window, GWL_EXSTYLE, ex);
 
-			// WITH WEAPON EQUIPPED
-            if (std::fabs(reloadDuration - 2.1f) < 0.05f ||
-                std::fabs(reloadDuration - 2.3f) < 0.05f ||
-                std::fabs(reloadDuration - 1.7f) < 0.05f)
-            {
-                //QS VALUES A CHANGER
-				WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::IntoAimingDuration, 0.0f);
-                WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::EquipDuration, 0.0f);
-                WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::RecoilDuration, 0.0f);
-                if (std::fabs(reloadDuration - 2.3f) < 0.05f)
-                    WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::SecondsUntilZoomStarts, 0.0f);
+                ShowWindow(window, SW_SHOW);
+                BringWindowToTop(window);
+                SetActiveWindow(window);
+                SetForegroundWindow(window);
+                SetFocus(window);
 
-                //FOV
-				WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::InAimFOV, fov);
-                WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, fov); 
+                POINT cursorPos;
+                cursorPos.x = screenWidth / 2;
+                cursorPos.y = screenHeight / 2;
+                SetCursorPos(cursorPos.x, cursorPos.y);
+
+                INPUT input[2] = { 0 };
+
+                input[0].type = INPUT_MOUSE;
+                input[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+
+                input[1].type = INPUT_MOUSE;
+                input[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
+
+                SendInput(2, input, sizeof(INPUT));
+            }
+            else {
+                ex |= WS_EX_TRANSPARENT;
+                SetWindowLong(window, GWL_EXSTYLE, ex);
+
+                POINT cursorPos;
+                cursorPos.x = screenWidth / 2;
+                cursorPos.y = screenHeight / 2;
+                SetCursorPos(cursorPos.x, cursorPos.y);
+
+                INPUT input[2] = { 0 };
+
+                input[0].type = INPUT_MOUSE;
+                input[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+
+                input[1].type = INPUT_MOUSE;
+                input[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
+
+                SendInput(2, input, sizeof(INPUT));
             }
         }
-        catch (const std::exception& e) {
-            LogError(std::string("Exception: ") + e.what());
-        };
-        Sleep(100);
-	}
 
+        ImGui_ImplDX11_NewFrame();
+        ImGui_ImplWin32_NewFrame();
+        ImGui::NewFrame();
+
+        if (features::crosshair)
+        {
+            ImDrawList* draw = ImGui::GetBackgroundDrawList();
+            ImVec2 s = ImGui::GetIO().DisplaySize;
+            ImVec2 c(s.x / 2, s.y / 2);
+            float size = 6.0f;
+            float th = 2.0f;
+            float outline = 1.5f;
+
+            ImU32 colMain = ImColor(0.0f, 1.0f, 1.0f, 1.0f);
+            ImU32 colOut = ImColor(0.0f, 0.0f, 0.0f, 1.0f);
+
+            draw->AddLine({ c.x - size, c.y }, { c.x + size, c.y }, colOut, th + outline);
+            draw->AddLine({ c.x, c.y - size }, { c.x, c.y + size }, colOut, th + outline);
+
+            draw->AddLine({ c.x - size, c.y }, { c.x + size, c.y }, colMain, th);
+            draw->AddLine({ c.x, c.y - size }, { c.x, c.y + size }, colMain, th);
+        }
+
+        Menu::RenderMenu();        
+
+        ImGui::Render();
+        const float clearColor[4]{ 0, 0, 0, 0 };
+        device_context->OMSetRenderTargets(1, &render_target_view, nullptr);
+        device_context->ClearRenderTargetView(render_target_view, clearColor);
+        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+        swap_chain->Present(1, 0);
+    }
+
+    ImGui_ImplWin32_Shutdown();
+    ImGui_ImplDX11_Shutdown();
+    ImGui::DestroyContext();
+    render_target_view->Release();
+    swap_chain->Release();
+    device_context->Release();
+    device->Release();
+    DestroyWindow(window);
+    UnregisterClassW(wc.lpszClassName, wc.hInstance);
     return 0;
 }
