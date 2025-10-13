@@ -37,6 +37,7 @@ struct APlayerController
 {
     static const uintptr_t AcknowledgedPawn = 0x410;
 	static const uintptr_t PlayerCameraManager = 0x430;
+    static const uintptr_t PopUpNotificationComponent = 0x860;
 };
 
 struct APlayerCameraManager
@@ -108,4 +109,25 @@ struct ProjectileCooldownService
 struct AthenaGameState
 {
     static const uintptr_t ProjectileCooldownService = 0x808;
+};
+
+struct PersistentUserGameSettings
+{
+    static const uintptr_t FieldOfView = 0x10;
+    static const uintptr_t CannonFieldOfView = 0x14;
+    static const uintptr_t CapstanFieldOfView = 0x18;
+    static const uintptr_t HarpoonFieldOfView = 0x1C;
+    static const uintptr_t LadderFieldOfView = 0x20;
+    static const uintptr_t MapParchmentFieldOfView = 0x24;
+    static const uintptr_t RowboatOarSeatFieldOfView = 0x28;
+    static const uintptr_t RowboatSeatFieldOfView = 0x2C;
+    static const uintptr_t SailsFieldOfView = 0x30;
+    static const uintptr_t TaleBookFieldOfView = 0x34;
+    static const uintptr_t WaterBarrelFieldOfView = 0x38;
+    static const uintptr_t WheelFieldOfView = 0x3C;
+};
+
+struct PopUpNotificationComponent
+{
+    static const uintptr_t settings = 0x1c8;
 };

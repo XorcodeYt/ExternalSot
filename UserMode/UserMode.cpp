@@ -1,12 +1,12 @@
+#include "cheat.h"
+#include "menu.h"
+#include "features.h"
+
 #include <dwmapi.h>
 #include <d3d11.h>
 #include "ImGui/imgui.h"
 #include "ImGui/imgui_impl_dx11.h"
 #include "ImGui/imgui_impl_win32.h"
-
-#include "cheat.h"
-#include "menu.h"
-#include "features.h"
 
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dwmapi.lib")
@@ -31,6 +31,15 @@ void CreateConsole()
     std::cout << "[+] Console allocée !" << std::endl;
 }
 
+#include <windows.h>
+
+bool cheatRunning()
+{
+    
+    return false;
+}
+
+
 LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM w_param, LPARAM l_param) {
     if (ImGui_ImplWin32_WndProcHandler(window, message, w_param, l_param))
         return 0L;
@@ -45,9 +54,16 @@ LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM w_param, LPA
 
 INT WINAPI WinMain(HINSTANCE instance, HINSTANCE, PSTR, int cmd_show) {
 
-    CreateConsole();
+    HANDLE hMutex = CreateMutexA(nullptr, TRUE, "Global\\InventoSot");
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        CloseHandle(hMutex);
+        MessageBoxA(nullptr, "InventoSot is alrady running", "Error", MB_ICONERROR);
+        return 0;
+    }
 
-    Cheat::InitCheat();
+    //CreateConsole();
+
+    //Cheat::InitCheat();
 
     RECT desktop;
     const HWND hDesktop = GetDesktopWindow();
@@ -58,7 +74,7 @@ INT WINAPI WinMain(HINSTANCE instance, HINSTANCE, PSTR, int cmd_show) {
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = window_procedure;
     wc.hInstance = instance;
-    wc.lpszClassName = L"External Overlay Class";
+    wc.lpszClassName = L"InventoSot Overlay Class";
     RegisterClassExW(&wc);
 
     const int screenWidth = desktop.right;
@@ -152,8 +168,6 @@ INT WINAPI WinMain(HINSTANCE instance, HINSTANCE, PSTR, int cmd_show) {
                 running = false;
         }
 
-        Cheat::RefreshCheat();
-
         if (GetAsyncKeyState(VK_INSERT) & 1) {
             Menu::isOpen = !Menu::isOpen;
 
@@ -209,25 +223,9 @@ INT WINAPI WinMain(HINSTANCE instance, HINSTANCE, PSTR, int cmd_show) {
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
 
-        if (features::crosshair)
-        {
-            ImDrawList* draw = ImGui::GetBackgroundDrawList();
-            ImVec2 s = ImGui::GetIO().DisplaySize;
-            ImVec2 c(s.x / 2, s.y / 2);
-            float size = 6.0f;
-            float th = 2.0f;
-            float outline = 1.5f;
-
-            ImU32 colMain = ImColor(0.0f, 1.0f, 1.0f, 1.0f);
-            ImU32 colOut = ImColor(0.0f, 0.0f, 0.0f, 1.0f);
-
-            draw->AddLine({ c.x - size, c.y }, { c.x + size, c.y }, colOut, th + outline);
-            draw->AddLine({ c.x, c.y - size }, { c.x, c.y + size }, colOut, th + outline);
-
-            draw->AddLine({ c.x - size, c.y }, { c.x + size, c.y }, colMain, th);
-            draw->AddLine({ c.x, c.y - size }, { c.x, c.y + size }, colMain, th);
-        }
-
+        Menu::RenderCrosshair();
+        //Cheat::RefreshCheat();
+        Menu::RenderHUD();
         Menu::RenderMenu();        
 
         ImGui::Render();

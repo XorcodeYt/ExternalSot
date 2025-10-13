@@ -2,5 +2,7 @@
 
 namespace Menu {
     void RenderMenu();
-    inline bool isOpen = false; 
+    void RenderCrosshair();
+    void RenderHUD();
+    inline bool isOpen = false;
 }

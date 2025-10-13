@@ -2,6 +2,12 @@
 #include "SDK/sdk.h"
 #include "features.h"
 
+#include <dwmapi.h>
+#include <d3d11.h>
+#include "ImGui/imgui.h"
+#include "ImGui/imgui_impl_dx11.h"
+#include "ImGui/imgui_impl_win32.h"
+
 uintptr_t Cheat::BaseAddress = 0;
 uintptr_t Cheat::GWorldAddress = 0;
 uintptr_t Cheat::GNamesAddress = 0;
@@ -11,11 +17,15 @@ void Cheat::InitCheat() {
     std::wstring targetName = L"SotGame.exe";
 
     comDriver::pid = static_cast<ULONG>(GetProcessIdByName(targetName));
-    comDriver::InitDriver();
+    if (comDriver::pid == 0) {
+        MessageBoxA(nullptr, "Make sure the game is running", "Error", MB_ICONERROR);
+        std::exit(EXIT_FAILURE);
+    }
 
-    std::cout << "PID: " << comDriver::pid << std::endl;
-    if (comDriver::hDriver != INVALID_HANDLE_VALUE) {
-        std::wcout << L"Driver handle OK" << std::endl;
+    comDriver::InitDriver();
+    if (comDriver::hDriver == INVALID_HANDLE_VALUE) {
+        MessageBoxA(nullptr, "Make sure the driver is mapped", "Error", MB_ICONERROR);
+        std::exit(EXIT_FAILURE);
     }
 
     BaseAddress = comDriver::GetModuleBase(targetName);
@@ -41,11 +51,6 @@ void Cheat::InitCheat() {
         std::cerr << "gObjects == 0\n";
         return;
     }
-
-    std::cout << "BaseAddress  : 0x" << std::hex << BaseAddress << std::endl;
-    std::cout << "GWorld       : 0x" << std::hex << GWorldAddress << std::endl;
-    std::cout << "GNames       : 0x" << std::hex << GNamesAddress << std::endl;
-    std::cout << "GObjects     : 0x" << std::hex << GObjectsAddress << std::endl;
 }
 
 void Cheat::RefreshCheat() {
@@ -76,23 +81,20 @@ void Cheat::RefreshCheat() {
         uintptr_t ptr4 = ReadUIntPtr(ptr3 + 0x0);
         static float old_fov = ReadFloat(ptr4 + 0x10);
 
-        if (features::FOV)
-        {
-            WriteFloat(ptr4 + 0x10, features::fov_value);
-        }
-        else
-        {
-            WriteFloat(ptr4 + 0x10, old_fov);
-        }
+        uintptr_t PopUpNotificationComponent = ReadUIntPtr(playerController + APlayerController::PopUpNotificationComponent);
+        if (!PopUpNotificationComponent) { LogError("pad de PopUpNotificationComponent\n"); return; }
 
-        if (features::noSprint)
-        {
-            WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, 83.0f);
-        }
-        else
-        {
-            WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, 90.5f);
-        }
+        uintptr_t UserSettings = ReadUIntPtr(PopUpNotificationComponent + PopUpNotificationComponent::settings);
+        if (!UserSettings) { LogError("pad de UserSettings\n"); return; }
+
+        float TestFOV = ReadFloat(UserSettings + PersistentUserGameSettings::FieldOfView);
+        std::cout << TestFOV << "\n";
+
+        //fov
+        WriteFloat(ptr4 + 0x10, features::FOV ? features::fov_value : old_fov);
+
+        //nosprint
+        WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, features::noSprint ? 83.0f : 90.5f);
 
         uintptr_t wieldedItemComponent = ReadUIntPtr(acknowledgedPawn + AAthenaCharacter::WieldedItemComponent);
         if (!wieldedItemComponent) return;
@@ -106,32 +108,14 @@ void Cheat::RefreshCheat() {
         float reloadDuration = ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::ReloadDuration);
         if (!reloadDuration) return;
 
+        //when got weapon
         if (std::fabs(reloadDuration - 2.1f) < 0.05f ||
             std::fabs(reloadDuration - 2.3f) < 0.05f ||
             std::fabs(reloadDuration - 1.7f) < 0.05f)
         {
-            if (features::noZoom)
-            {
-                if (std::fabs(reloadDuration - 2.3f) < 0.05f)
-                {
-                    WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::InAimFOV, 58.0f);
-                }
-                else
-                {
-                    WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::InAimFOV, 78.0f);
-                }
-            }
-            else
-            {
-                if (std::fabs(reloadDuration - 2.3f) < 0.05f)
-                {
-                    WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::InAimFOV, 30.0f);
-                }
-                else
-                {
-                    WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::InAimFOV, 60.0f);
-                }
-            }
+            //no zoom
+            float aimFov = features::noZoom ? (std::fabs(reloadDuration - 2.3f) < 0.05f ? 58.0f : 78.0f) : (std::fabs(reloadDuration - 2.3f) < 0.05f ? 30.0f : 60.0f);
+            WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::InAimFOV, aimFov);
 
             uintptr_t ProjectileCooldownService = ReadUIntPtr(gameState + AthenaGameState::ProjectileCooldownService);
             if (!ProjectileCooldownService) { LogError("ProjectileCooldownService == 0\n"); return; }
@@ -139,7 +123,7 @@ void Cheat::RefreshCheat() {
             uintptr_t ProjectileCooldownServiceSettings = ReadUIntPtr(ProjectileCooldownService + ProjectileCooldownService::ProjectileCooldownServiceSettings);
             if (!ProjectileCooldownServiceSettings) { LogError("ProjectileCooldownServiceSettings == 0\n"); return; }
 
-        
+            //QS
             WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::IntoAimingDuration, features::fastScope ? 0.0f : 0.2f);
             WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::RecoilDuration, features::fastReload ? 0.0f : 0.6f);
             WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::EquipDuration, features::QS ? 0.0f : 1.0f);
