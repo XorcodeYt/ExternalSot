@@ -122,24 +122,13 @@ void Cheat::RefreshCheat() {
             WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::SecondsUntilZoomStarts, features::fastZoom ? 0.0f : 0.2f);
         }
 
-        /////////////////////////////// BOUCLE ///////////////////////////////////
-        uintptr_t persistentLevel = ReadUIntPtr(GWorldAddress + UWorld::PersistentLevel);
-        int32_t ActorCount = ReadInt(persistentLevel + Level::AActors + 0x8);
-        uintptr_t ActorList = ReadUIntPtr(persistentLevel + Level::AActors);
-        std::cout << "Actors count: " << ActorCount << " \n";
+        uintptr_t ActionStateCreatorDefinition = ReadUIntPtr(acknowledgedPawn + AAthenaCharacter::ActionStateCreatorDefinition);
+        uintptr_t DeadParams = ReadUIntPtr(ActionStateCreatorDefinition + HumanoidActionStateCreatorDefinition::DeadParams);
+        uintptr_t LeaveGhostShipParams = ReadUIntPtr(ActionStateCreatorDefinition + HumanoidActionStateCreatorDefinition::LeaveGhostShipParams);
 
-        for (int i = 0; i < 10; i++) // juste les 10 premiers pour debug
-        {
-            uintptr_t Actor = ReadUIntPtr(ActorList + (i * 0x8));
-            if (!Actor) continue;
+        WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeDelay, 0.0f);
+        WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeDuration, 0.0f);
 
-            uint32_t idx = ReadUInt32(Actor + 0x18);
-            uint32_t num = ReadUInt32(Actor + 0x1C);
-
-            std::cout << "Actor[" << i << "] index=" << idx
-                << " num=" << num
-                << " addr=0x" << std::hex << Actor << std::dec << "\n";
-        }
     }
     catch (const std::exception& e) {
         LogError(std::string("Exception: ") + e.what());

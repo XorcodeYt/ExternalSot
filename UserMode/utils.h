@@ -111,6 +111,40 @@ inline bool ReadBuffer(uintptr_t address, void* buffer, size_t size)
     return true;
 }
 
+class text
+{
+public:
+    char word[64];
+};
+
+inline text ReadTextStruct(uintptr_t address)
+{
+    text t{};
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(&t),
+        sizeof(t)))
+    {
+        std::cerr << "[-] Failed to read text struct at 0x"
+            << std::hex << address << std::dec << std::endl;
+        throw std::runtime_error("ReadTextStruct: DeviceIoControl failed");
+    }
+    return t;
+}
+
+inline std::string ReadFNameWord(uintptr_t fName)
+{
+    constexpr uintptr_t offset = 0x10;
+    uintptr_t textAddr = fName + offset;
+
+    text t = ReadTextStruct(textAddr);
+
+    size_t len = strnlen(t.word, sizeof(t.word));
+    return std::string(t.word, len);
+}
+
+
+
 inline DWORD GetProcessIdByName(const std::wstring& processName)
 {
     DWORD pid = 0;
@@ -146,13 +180,26 @@ inline void LogSucces(std::string message) {
     std::cerr << "[+] " << message << std::endl;
 }
 
-inline std::string GetFNameFromID(int32_t id)
+inline int GetID(uintptr_t actor)
 {
-    uintptr_t FNameEntry = ReadUIntPtr(GNames + (id / 0x4000) * 0x8); // chunk
-    uintptr_t Entry = ReadUIntPtr(FNameEntry + (id % 0x4000) * 0x8);
+    return *(int*)(actor + 0x18);
+}
 
-    char name[256] = { 0 };
-    ReadBuffer(Entry + 0x10, name, sizeof(name)); // 0x10 = offset vers le string dans FNameEntry
-
-    return std::string(name);
+inline std::string GetNameFromId(int ID) {
+    try {
+        DWORD_PTR fNamePtr = ReadUIntPtr(GNames + int(ID / 0x4000) * 0x8);
+        DWORD_PTR fName = ReadUIntPtr(fNamePtr + 0x8 * int(ID % 0x4000));
+        try {
+            std::string word = ReadFNameWord(fName);
+            return word;
+        }
+        catch (const std::exception& e) {
+            std::cerr << "Erreur lecture: " << e.what() << std::endl;
+            return std::string("");
+        }
+    }
+    catch (int e)
+    {
+        return std::string("");
+    }
 }

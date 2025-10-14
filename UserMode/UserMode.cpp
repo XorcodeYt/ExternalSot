@@ -223,9 +223,9 @@ INT WINAPI WinMain(HINSTANCE instance, HINSTANCE, PSTR, int cmd_show) {
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
 
-        Menu::RenderCrosshair();
         Cheat::RefreshCheat();
         Menu::RenderHUD();
+        Menu::RenderCrosshair();
         Menu::RenderMenu();        
 
         ImGui::Render();
