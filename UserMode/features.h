@@ -49,4 +49,8 @@ namespace features {
 		inline bool centerDot = false;
 		inline float dotSize = 2.0f;
 	}
+
+	inline bool fastBlackscreen = false;
+	inline bool fastThroables = false;
+	inline bool ESP = false;
 }

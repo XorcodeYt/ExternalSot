@@ -14,7 +14,7 @@ struct UWorld
 
 struct ULevel
 {
-    static const uintptr_t Actors = 0x00A0;
+    static const uintptr_t Actors = 0xa0;
 };
 
 struct AActor
@@ -120,6 +120,7 @@ struct ProjectileCooldownService
 struct APlayerCameraManager
 {
     static const uintptr_t CameraCache = 0x410;
+    static const uintptr_t DefaultFOV = 0x3b8;
 };
 
 struct FCameraCacheEntry
@@ -148,17 +149,12 @@ struct DeadActionStateParams
     static const uintptr_t FadeDuration = 0x4;
     static const uintptr_t FadeEventTimeout = 0x8;
     static const uintptr_t FadeServerTimeout = 0xC;
-    static const uintptr_t FadeColour = 0x10;
-    static const uintptr_t FadeAudio = 0x20;
     static const uintptr_t DeathCameraBlackFadeDelay = 0x24;
     static const uintptr_t DeathCameraBlackFadeDuration = 0x28;
     static const uintptr_t DeathCameraBlackFadeEventTimeout = 0x2C;
     static const uintptr_t DeathCameraBlackFadeServerTimeout = 0x30;
-    static const uintptr_t DeathCameraBlackFadeColour = 0x34;
     static const uintptr_t DeathCameraDelayBeforeEvaporate = 0x44;
-    static const uintptr_t DeathCameraFadeAudio = 0x48;
     static const uintptr_t DeathCameraDelay = 0x4C;
-    static const uintptr_t PlayerGhostDataAsset = 0x50;
 };
 
 struct LeaveGhostShipActionStateParams
@@ -167,6 +163,4 @@ struct LeaveGhostShipActionStateParams
     static const uintptr_t FadeDuration = 0x4;
     static const uintptr_t FadeEventTimeout = 0x8;
     static const uintptr_t FadeServerTimeout = 0xC;
-    static const uintptr_t FadeColour = 0x10;
-    static const uintptr_t FadeAudio = 0x20;
 };

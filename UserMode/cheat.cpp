@@ -74,6 +74,9 @@ void Cheat::RefreshCheat() {
         uintptr_t acknowledgedPawn = ReadUIntPtr(playerController + APlayerController::AcknowledgedPawn);
         if (!acknowledgedPawn) { LogError("acknowledgedPawn == 0\n"); return; }
 
+        uintptr_t cameraManager = ReadUIntPtr(playerController + APlayerController::PlayerCameraManager);
+        if (!cameraManager) { LogError("cameraManager == 0\n"); return; }
+
         uintptr_t addr0 = BaseAddress + 0x08BD3CB8;
         uintptr_t ptr = ReadUIntPtr(addr0);
         uintptr_t ptr2 = ReadUIntPtr(ptr + 0x60);
@@ -82,7 +85,9 @@ void Cheat::RefreshCheat() {
         static float old_fov = ReadFloat(ptr4 + 0x10);
 
         //fov
-        WriteFloat(ptr4 + 0x10, features::FOV ? features::fov_value : old_fov);
+        //WriteFloat(ptr4 + 0x10, features::FOV ? features::fov_value : old_fov);
+        //A test
+        WriteFloat(cameraManager + APlayerCameraManager::DefaultFOV + 0x4, features::fov_value);
 
         //nosprint
         WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, features::noSprint ? 83.0f : 90.5f);
@@ -122,13 +127,62 @@ void Cheat::RefreshCheat() {
             WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::SecondsUntilZoomStarts, features::fastZoom ? 0.0f : 0.2f);
         }
 
-        uintptr_t ActionStateCreatorDefinition = ReadUIntPtr(acknowledgedPawn + AAthenaCharacter::ActionStateCreatorDefinition);
-        uintptr_t DeadParams = ReadUIntPtr(ActionStateCreatorDefinition + HumanoidActionStateCreatorDefinition::DeadParams);
-        uintptr_t LeaveGhostShipParams = ReadUIntPtr(ActionStateCreatorDefinition + HumanoidActionStateCreatorDefinition::LeaveGhostShipParams);
+        //pas sur que ca marche
+        if (features::fastBlackscreen)
+        {
+            uintptr_t ActionStateCreatorDefinition = ReadUIntPtr(acknowledgedPawn + AAthenaCharacter::ActionStateCreatorDefinition);
+            if (!ActionStateCreatorDefinition) return;
+            uintptr_t DeadParams = ReadUIntPtr(ActionStateCreatorDefinition + HumanoidActionStateCreatorDefinition::DeadParams);
+            if (!DeadParams) return;
+            uintptr_t LeaveGhostShipParams = ReadUIntPtr(ActionStateCreatorDefinition + HumanoidActionStateCreatorDefinition::LeaveGhostShipParams);
+            if (!LeaveGhostShipParams) return;
 
-        WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeDelay, 0.0f);
-        WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeDuration, 0.0f);
+            WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeDelay, 0.0f);
+            WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeDuration, 0.0f);
+            WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeEventTimeout, 0.0f);
+            WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeServerTimeout, 0.0f);
 
+            WriteFloat(DeadParams + DeadActionStateParams::FadeDelay, 0.0f);
+            WriteFloat(DeadParams + DeadActionStateParams::FadeDuration, 0.0f);
+            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraDelay, 0.0f);
+            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraBlackFadeDelay, 0.0f);
+            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraBlackFadeDuration, 0.0f);
+            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraDelayBeforeEvaporate, 0.0f);
+            WriteFloat(DeadParams + DeadActionStateParams::FadeEventTimeout, 0.0f);
+            WriteFloat(DeadParams + DeadActionStateParams::FadeServerTimeout, 0.0f);
+            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraBlackFadeEventTimeout, 0.0f);
+            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraBlackFadeServerTimeout, 0.0f);
+        }
+
+        //check ca sur les throables
+        if (features::fastThroables)
+        {
+            std::cout << "EquipDuration : " << ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::EquipDuration) << "\n";
+            std::cout << "IntoAimingDuration : " << ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::IntoAimingDuration) << "\n";
+            std::cout << "RecoilDuration : " << ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::RecoilDuration) << "\n";
+            std::cout << "ReloadDuration : " << ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::ReloadDuration) << "\n";
+        }   
+
+        if (features::ESP)
+        {
+            uintptr_t persistentLevel = ReadUIntPtr(GWorldAddress + UWorld::PersistentLevel);
+            int32_t ActorCount = ReadInt(persistentLevel + ULevel::Actors + 0x8);
+            uintptr_t ActorList = ReadUIntPtr(persistentLevel + ULevel::Actors);
+            std::cout << "Actors count: " << ActorCount << " \n";
+
+            for (int i = 0; i < 10; i++) // juste les 10 premiers pour debug
+            {
+                uintptr_t Actor = ReadUIntPtr(ActorList + (i * 0x8));
+                if (!Actor) continue;
+
+                uint32_t idx = ReadUInt32(Actor + 0x18); // MERDE ca retourne le mm ID pour des acteurs differents alors que c le bon offset
+                uint32_t num = ReadUInt32(Actor + 0x1C); 
+
+                std::cout << "Actor[" << i << "] index=" << idx
+                    << " num=" << num
+                    << " addr=0x" << std::hex << Actor << std::dec << "\n";
+            }
+        }
     }
     catch (const std::exception& e) {
         LogError(std::string("Exception: ") + e.what());

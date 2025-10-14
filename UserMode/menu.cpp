@@ -65,6 +65,12 @@ namespace Menu {
             ImGui::SliderFloat("TaleBook FOV", &features::talebook_fov, 60.0f, 160.0f, "%.1f");
             ImGui::SliderFloat("Barrel FOV", &features::bareel_fov, 60.0f, 160.0f, "%.1f");
 
+            ImGui::Separator();
+
+            ImGui::Checkbox("FastBlackscreen", &features::fastBlackscreen);
+            ImGui::Checkbox("FastThroables", &features::fastThroables);
+            ImGui::Checkbox("ESP", &features::ESP);
+
             ImGui::EndTable();
         }
 
