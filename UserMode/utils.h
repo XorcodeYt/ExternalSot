@@ -74,6 +74,27 @@ inline bool WriteFloat(uintptr_t address, float value) {
     return result;
 }
 
+inline bool WriteBool(uintptr_t address, bool value) {
+
+    unsigned char buffer[sizeof(bool)];
+    std::memcpy(buffer, &value, sizeof(bool));
+
+    void* unmanagedPointer = std::malloc(sizeof(bool));
+    if (!unmanagedPointer)
+        return false;
+
+    std::memcpy(unmanagedPointer, buffer, sizeof(bool));
+
+    bool result = comDriver::WriteMemory(
+        reinterpret_cast<uintptr_t>(unmanagedPointer),
+        address,
+        sizeof(bool)
+    );
+
+    std::free(unmanagedPointer);
+    return result;
+}
+
 inline uintptr_t ReadUIntPtr(uintptr_t address)
 {
     uintptr_t value = 0;
@@ -292,7 +313,7 @@ inline int GetID(uintptr_t actor)
 inline std::string GetNameFromId(int ID, uintptr_t GNamesAddress) {
     uintptr_t namePtr = ReadUIntPtr(GNamesAddress + int(ID / 0x4000) * 0x8);
     uintptr_t name = ReadUIntPtr(namePtr + 0x8 * int(ID % 0x4000));
-    return ReadString(name + 0x10 - 0x4, 64);
+    return ReadString(name + 0xC, 64);
 }
 
 

@@ -91,6 +91,8 @@ void Cheat::RefreshCheat() {
         //nosprint
         WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, features::noSprint ? 83.0f : 90.5f);
 
+
+
         uintptr_t wieldedItemComponent = ReadUIntPtr(acknowledgedPawn + AAthenaCharacter::WieldedItemComponent);
         if (!wieldedItemComponent) return;
 
@@ -126,23 +128,23 @@ void Cheat::RefreshCheat() {
             WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::SecondsUntilZoomStarts, features::fastZoom ? 0.0f : 0.2f);
         }
 
-        if (features::ESP)
+        uintptr_t persistentLevel = ReadUIntPtr(GWorldAddress + UWorld::PersistentLevel);
+        int32_t ActorCount = ReadInt(persistentLevel + ULevel::Actors + 0x8);
+        uintptr_t ActorList = ReadUIntPtr(persistentLevel + ULevel::Actors);
+
+        for (int i = 0; i < ActorCount; i++)
         {
-            uintptr_t persistentLevel = ReadUIntPtr(GWorldAddress + UWorld::PersistentLevel);
-            int32_t ActorCount = ReadInt(persistentLevel + ULevel::Actors + 0x8);
-            uintptr_t ActorList = ReadUIntPtr(persistentLevel + ULevel::Actors);
+            uintptr_t Actor = ReadUIntPtr(ActorList + (i * 0x8));
+            if (!Actor) continue;
 
-            for (int i = 0; i < ActorCount; i++)
+            uint64_t ActorId = ReadUInt64(Actor + 0x24);
+            if (!ActorId) continue;
+
+            std::string ActorName = GetNameFromId(ActorId, GNamesAddress);
+
+            if (features::ESP)
             {
-                uintptr_t Actor = ReadUIntPtr(ActorList + (i * 0x8));
-                if (!Actor) continue;
-
-                uint64_t ActorId = ReadUInt64(Actor + 0x24);
-                if (!ActorId) continue;
-
-                std::string ActorName = GetNameFromId(ActorId, GNamesAddress);
-                
-                if (ActorName.find("BP_PlayerPirate_C") != std::string::npos)
+                /*if (ActorName.find("BP_PlayerPirate_C") != std::string::npos)
                 {
                     uintptr_t healthComponent = ReadUIntPtr(Actor + AAthenaCharacter::HealthComponent);
                     float health = ReadFloat(healthComponent + UHealthComponent::CurrentHealthInfo);
@@ -177,7 +179,13 @@ void Cheat::RefreshCheat() {
                             DrawBox(ScreenTop.x - wi / 2, ScreenTop.y, wi, hi, { 1.0f, 0.0f, 0.0f, 1.0f });
                         }
                     }
-                }
+                }*/
+            }
+
+            if (ActorName.find("BP_PlayerPirate_C") != std::string::npos) //nom de la fog
+            {
+                if (!features::noFog) return;
+                //del
             }
         }
     }

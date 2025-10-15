@@ -50,6 +50,6 @@ namespace features {
 		inline float dotSize = 2.0f;
 	}
 
-	inline bool fastBlackscreen = false;
 	inline bool ESP = false;
+	inline bool noFog = false;
 }

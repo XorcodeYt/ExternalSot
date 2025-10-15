@@ -67,8 +67,8 @@ namespace Menu {
 
             ImGui::Separator();
 
-            ImGui::Checkbox("FastBlackscreen", &features::fastBlackscreen);
             ImGui::Checkbox("ESP", &features::ESP);
+            ImGui::Checkbox("NoFog", &features::noFog);
 
             ImGui::EndTable();
         }
