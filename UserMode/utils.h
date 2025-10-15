@@ -1,6 +1,58 @@
 #pragma once
 #include "driver_com.h"
 
+#include <dwmapi.h>
+#include <d3d11.h>
+#include "ImGui/imgui.h"
+#include "ImGui/imgui_impl_dx11.h"
+#include "ImGui/imgui_impl_win32.h"
+
+#include <string>
+#include <vector>
+#include <iostream>
+#include <stdexcept>
+#include <cstdint>
+
+#define Assert( _exp ) ((void)0)
+#define PI 3.14159265358979323846f
+
+struct Vector3
+{
+    float x;
+    float y;
+    float z;
+
+    Vector3() : x(0), y(0), z(0) {}
+    Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+
+    Vector3 operator-(const Vector3& other) const
+    {
+        return Vector3(x - other.x, y - other.y, z - other.z);
+    }
+
+    float Dot(const Vector3& other) const
+    {
+        return x * other.x + y * other.y + z * other.z;
+    }
+
+    Vector3 operator+(const Vector3& other) const
+    {
+        return Vector3(x + other.x, y + other.y, z + other.z);
+    }
+
+    bool IsZero() const
+    {
+        return x == 0.0f && y == 0.0f && z == 0.0f;
+    }
+};
+
+struct Vector2
+{
+    float x;
+    float y;
+    float z;
+};
+
 inline bool WriteFloat(uintptr_t address, float value) {
 
     unsigned char buffer[sizeof(float)];
@@ -58,6 +110,42 @@ inline float ReadFloat(uintptr_t address)
     return value;
 }
 
+inline uint8_t ReadByte(uintptr_t address)
+{
+    uint8_t value = 0;
+
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(&value),
+        sizeof(value)
+    ))
+    {
+        std::cerr << "[-] Failed to read byte at 0x"
+            << std::hex << address << std::dec << std::endl;
+        throw std::runtime_error("ReadByte: DeviceIoControl failed");
+    }
+
+    return value;
+}
+
+inline Vector3 ReadVector3(uintptr_t address)
+{
+    Vector3 value{ 0.f, 0.f, 0.f };
+
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(&value),
+        sizeof(Vector3)
+    ))
+    {
+        std::cerr << "[-] Failed to read Vector3 at 0x"
+            << std::hex << address << std::dec << std::endl;
+        throw std::runtime_error("ReadVector3: DeviceIoControl failed");
+    }
+
+    return value;
+}
+
 inline int ReadInt(uintptr_t address)
 {
     int value = 0;
@@ -76,9 +164,9 @@ inline int ReadInt(uintptr_t address)
     return value;
 }
 
-inline uint32_t ReadUInt32(uintptr_t address)
+inline uint64_t ReadUInt64(uintptr_t address)
 {
-    uint32_t value = 0;
+    uint64_t value = 0;
 
     if (!comDriver::ReadMemory(
         address,
@@ -111,39 +199,55 @@ inline bool ReadBuffer(uintptr_t address, void* buffer, size_t size)
     return true;
 }
 
-class text
+inline std::string ReadString(uintptr_t address, size_t size)
 {
-public:
-    char word[64];
-};
+    if (size == 0)
+        return std::string();
 
-inline text ReadTextStruct(uintptr_t address)
-{
-    text t{};
+    std::vector<char> buffer(size + 1, '\0');
+
     if (!comDriver::ReadMemory(
         address,
-        reinterpret_cast<uintptr_t>(&t),
-        sizeof(t)))
+        reinterpret_cast<uintptr_t>(buffer.data()),
+        size
+    ))
     {
-        std::cerr << "[-] Failed to read text struct at 0x"
-            << std::hex << address << std::dec << std::endl;
-        throw std::runtime_error("ReadTextStruct: DeviceIoControl failed");
+        std::cerr << "[-] Failed to read string at 0x"
+            << std::hex << address
+            << " (" << std::dec << size << " bytes)" << std::endl;
+
+        throw std::runtime_error("ReadString: DeviceIoControl failed");
     }
-    return t;
+
+    return std::string(buffer.data());
 }
 
-inline std::string ReadFNameWord(uintptr_t fName)
+inline std::string ReadFString(uintptr_t address)
 {
-    constexpr uintptr_t offset = 0x10;
-    uintptr_t textAddr = fName + offset;
+    uintptr_t dataPtr = ReadUIntPtr(address);
+    if (!dataPtr)
+        return std::string();
 
-    text t = ReadTextStruct(textAddr);
+    int32_t length = ReadInt(address + 0x8);
+    if (length <= 0 || length > 256)
+        return std::string();
 
-    size_t len = strnlen(t.word, sizeof(t.word));
-    return std::string(t.word, len);
+    std::vector<wchar_t> buffer(length + 1, L'\0');
+    if (!comDriver::ReadMemory(
+        dataPtr,
+        reinterpret_cast<uintptr_t>(buffer.data()),
+        length * sizeof(wchar_t)
+    ))
+    {
+        std::cerr << "[-] Failed to read FString buffer at 0x"
+            << std::hex << dataPtr << std::dec << std::endl;
+        return std::string();
+    }
+
+    std::wstring wstr(buffer.data());
+    std::string result(wstr.begin(), wstr.end());
+    return result;
 }
-
-
 
 inline DWORD GetProcessIdByName(const std::wstring& processName)
 {
@@ -185,21 +289,108 @@ inline int GetID(uintptr_t actor)
     return *(int*)(actor + 0x18);
 }
 
-inline std::string GetNameFromId(int ID) {
-    try {
-        DWORD_PTR fNamePtr = ReadUIntPtr(GNames + int(ID / 0x4000) * 0x8);
-        DWORD_PTR fName = ReadUIntPtr(fNamePtr + 0x8 * int(ID % 0x4000));
-        try {
-            std::string word = ReadFNameWord(fName);
-            return word;
-        }
-        catch (const std::exception& e) {
-            std::cerr << "Erreur lecture: " << e.what() << std::endl;
-            return std::string("");
-        }
-    }
-    catch (int e)
+inline std::string GetNameFromId(int ID, uintptr_t GNamesAddress) {
+    uintptr_t namePtr = ReadUIntPtr(GNamesAddress + int(ID / 0x4000) * 0x8);
+    uintptr_t name = ReadUIntPtr(namePtr + 0x8 * int(ID % 0x4000));
+    return ReadString(name + 0x10 - 0x4, 64);
+}
+
+
+struct Color
+{
+    float r, g, b, a;
+};
+
+inline void DrawBox(int x, int y, int width, int height, Color color)
+{
+    ImDrawList* draw = ImGui::GetBackgroundDrawList();
+
+    ImU32 col = ImGui::ColorConvertFloat4ToU32(ImVec4(color.r, color.g, color.b, color.a));
+
+    ImVec2 p1(x, y);
+    ImVec2 p2(x + width, y + height);
+
+    draw->AddRect(p1, p2, col, 0.0f, 0, 1.5f);
+}
+
+struct vMatrix
+{
+    vMatrix() {}
+    vMatrix(
+        float m00, float m01, float m02, float m03,
+        float m10, float m11, float m12, float m13,
+        float m20, float m21, float m22, float m23)
     {
-        return std::string("");
+        m_flMatVal[0][0] = m00;	m_flMatVal[0][1] = m01; m_flMatVal[0][2] = m02; m_flMatVal[0][3] = m03;
+        m_flMatVal[1][0] = m10;	m_flMatVal[1][1] = m11; m_flMatVal[1][2] = m12; m_flMatVal[1][3] = m13;
+        m_flMatVal[2][0] = m20;	m_flMatVal[2][1] = m21; m_flMatVal[2][2] = m22; m_flMatVal[2][3] = m23;
     }
+
+    float* operator[](int i) { Assert((i >= 0) && (i < 3)); return m_flMatVal[i]; }
+    const float* operator[](int i) const { Assert((i >= 0) && (i < 3)); return m_flMatVal[i]; }
+    float* Base() { return &m_flMatVal[0][0]; }
+    const float* Base() const { return &m_flMatVal[0][0]; }
+
+    float m_flMatVal[3][4];
+};
+
+inline vMatrix Matrix(Vector3 rot, Vector3 origin)
+{
+    origin = Vector3(0, 0, 0);
+    float radPitch = (rot.x * float(PI) / 180.f);
+    float radYaw = (rot.y * float(PI) / 180.f);
+    float radRoll = (rot.z * float(PI) / 180.f);
+
+    float SP = sinf(radPitch);
+    float CP = cosf(radPitch);
+    float SY = sinf(radYaw);
+    float CY = cosf(radYaw);
+    float SR = sinf(radRoll);
+    float CR = cosf(radRoll);
+
+    vMatrix matrix;
+    matrix[0][0] = CP * CY;
+    matrix[0][1] = CP * SY;
+    matrix[0][2] = SP;
+    matrix[0][3] = 0.f;
+
+    matrix[1][0] = SR * SP * CY - CR * SY;
+    matrix[1][1] = SR * SP * SY + CR * CY;
+    matrix[1][2] = -SR * CP;
+    matrix[1][3] = 0.f;
+
+    matrix[2][0] = -(CR * SP * CY + SR * SY);
+    matrix[2][1] = CY * SR - CR * SP * SY;
+    matrix[2][2] = CR * CP;
+    matrix[2][3] = 0.f;
+
+    return matrix;
+}
+
+inline bool WorldToScreen(Vector3 world, Vector2* screen, Vector3 camRot, Vector3 camLoc, float camFov) {
+    Vector3 Screenlocation = Vector3(0, 0, 0);
+
+    vMatrix tempMatrix = Matrix(camRot, Vector3(0, 0, 0));
+
+    Vector3 vAxisX, vAxisY, vAxisZ;
+
+    vAxisX = Vector3(tempMatrix[0][0], tempMatrix[0][1], tempMatrix[0][2]);
+    vAxisY = Vector3(tempMatrix[1][0], tempMatrix[1][1], tempMatrix[1][2]);
+    vAxisZ = Vector3(tempMatrix[2][0], tempMatrix[2][1], tempMatrix[2][2]);
+
+    Vector3 vDelta = world - camLoc;
+    Vector3 vTransformed = Vector3(vDelta.Dot(vAxisY), vDelta.Dot(vAxisZ), vDelta.Dot(vAxisX));
+
+    if (vTransformed.z < 1.f)
+        vTransformed.z = 1.f;
+
+    float ScreenCenterX = ImGui::GetIO().DisplaySize.x / 2;
+    float ScreenCenterY = ImGui::GetIO().DisplaySize.y / 2;
+
+    auto tmpFOV = tanf(camFov * (float)PI / 360.f);
+
+    screen->x = ScreenCenterX + vTransformed.x * (ScreenCenterX / tmpFOV) / vTransformed.z;
+    screen->y = ScreenCenterY - vTransformed.y * (ScreenCenterX / tanf(camFov * (float)PI / 360.f)) / vTransformed.z;
+
+    return true;
 }

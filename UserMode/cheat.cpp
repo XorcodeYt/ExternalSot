@@ -85,9 +85,8 @@ void Cheat::RefreshCheat() {
         static float old_fov = ReadFloat(ptr4 + 0x10);
 
         //fov
-        //WriteFloat(ptr4 + 0x10, features::FOV ? features::fov_value : old_fov);
-        //A test
-        WriteFloat(cameraManager + APlayerCameraManager::DefaultFOV + 0x4, features::fov_value);
+        WriteFloat(ptr4 + 0x10, features::FOV ? features::fov_value : old_fov);
+        //WriteFloat(cameraManager + APlayerCameraManager::DefaultFOV + 0x4, features::fov_value);
 
         //nosprint
         WriteFloat(acknowledgedPawn + AAthenaPlayerCharacter::CameraFOVWhenSprinting, features::noSprint ? 83.0f : 90.5f);
@@ -127,60 +126,58 @@ void Cheat::RefreshCheat() {
             WriteFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::SecondsUntilZoomStarts, features::fastZoom ? 0.0f : 0.2f);
         }
 
-        //pas sur que ca marche
-        if (features::fastBlackscreen)
-        {
-            uintptr_t ActionStateCreatorDefinition = ReadUIntPtr(acknowledgedPawn + AAthenaCharacter::ActionStateCreatorDefinition);
-            if (!ActionStateCreatorDefinition) return;
-            uintptr_t DeadParams = ReadUIntPtr(ActionStateCreatorDefinition + HumanoidActionStateCreatorDefinition::DeadParams);
-            if (!DeadParams) return;
-            uintptr_t LeaveGhostShipParams = ReadUIntPtr(ActionStateCreatorDefinition + HumanoidActionStateCreatorDefinition::LeaveGhostShipParams);
-            if (!LeaveGhostShipParams) return;
-
-            WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeDelay, 0.0f);
-            WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeDuration, 0.0f);
-            WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeEventTimeout, 0.0f);
-            WriteFloat(LeaveGhostShipParams + LeaveGhostShipActionStateParams::FadeServerTimeout, 0.0f);
-
-            WriteFloat(DeadParams + DeadActionStateParams::FadeDelay, 0.0f);
-            WriteFloat(DeadParams + DeadActionStateParams::FadeDuration, 0.0f);
-            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraDelay, 0.0f);
-            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraBlackFadeDelay, 0.0f);
-            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraBlackFadeDuration, 0.0f);
-            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraDelayBeforeEvaporate, 0.0f);
-            WriteFloat(DeadParams + DeadActionStateParams::FadeEventTimeout, 0.0f);
-            WriteFloat(DeadParams + DeadActionStateParams::FadeServerTimeout, 0.0f);
-            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraBlackFadeEventTimeout, 0.0f);
-            WriteFloat(DeadParams + DeadActionStateParams::DeathCameraBlackFadeServerTimeout, 0.0f);
-        }
-
-        //check ca sur les throables
-        if (features::fastThroables)
-        {
-            std::cout << "EquipDuration : " << ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::EquipDuration) << "\n";
-            std::cout << "IntoAimingDuration : " << ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::IntoAimingDuration) << "\n";
-            std::cout << "RecoilDuration : " << ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::RecoilDuration) << "\n";
-            std::cout << "ReloadDuration : " << ReadFloat(currentlyWieldedItem + AProjectileWeapon::WeaponParameters + WeaponParameters::ReloadDuration) << "\n";
-        }   
-
         if (features::ESP)
         {
             uintptr_t persistentLevel = ReadUIntPtr(GWorldAddress + UWorld::PersistentLevel);
             int32_t ActorCount = ReadInt(persistentLevel + ULevel::Actors + 0x8);
             uintptr_t ActorList = ReadUIntPtr(persistentLevel + ULevel::Actors);
-            std::cout << "Actors count: " << ActorCount << " \n";
 
-            for (int i = 0; i < 10; i++) // juste les 10 premiers pour debug
+            for (int i = 0; i < ActorCount; i++)
             {
                 uintptr_t Actor = ReadUIntPtr(ActorList + (i * 0x8));
                 if (!Actor) continue;
 
-                uint32_t idx = ReadUInt32(Actor + 0x18); // MERDE ca retourne le mm ID pour des acteurs differents alors que c le bon offset
-                uint32_t num = ReadUInt32(Actor + 0x1C); 
+                uint64_t ActorId = ReadUInt64(Actor + 0x24);
+                if (!ActorId) continue;
 
-                std::cout << "Actor[" << i << "] index=" << idx
-                    << " num=" << num
-                    << " addr=0x" << std::hex << Actor << std::dec << "\n";
+                std::string ActorName = GetNameFromId(ActorId, GNamesAddress);
+                
+                if (ActorName.find("BP_PlayerPirate_C") != std::string::npos)
+                {
+                    uintptr_t healthComponent = ReadUIntPtr(Actor + AAthenaCharacter::HealthComponent);
+                    float health = ReadFloat(healthComponent + UHealthComponent::CurrentHealthInfo);
+                    float maxHealth = ReadFloat(healthComponent + UHealthComponent::MaxHealth);
+
+                    uintptr_t playerState = ReadUIntPtr(Actor + APawn::PlayerState);
+                    uintptr_t namePtr = ReadUIntPtr(playerState + APlayerState::PlayerName);
+                    std::string playerName = ReadFString(namePtr);
+
+                    uintptr_t rootComponent = ReadUIntPtr(Actor + AActor::RootComponent);
+                    Vector3 worldPos = ReadVector3(rootComponent + USceneComponent::RelativeLocation);
+                    if (worldPos.IsZero()) { LogError("worldPos == 0\n"); continue; }
+                    Vector3 camRot = ReadVector3(cameraManager + APlayerCameraManager::CameraCache + FCameraCacheEntry::POV + FMinimalViewInfo::Rotation);
+                    if (camRot.IsZero()) { LogError("camRot == 0\n"); continue;}
+                    Vector3 camLoc = ReadVector3(cameraManager + APlayerCameraManager::CameraCache + FCameraCacheEntry::POV + FMinimalViewInfo::Location);
+                    if (camLoc.IsZero()) { LogError("camLoc == 0\n"); continue;}
+
+                    Vector3 empty;
+                    float fov = ReadFloat(cameraManager + APlayerCameraManager::DefaultFOV + 0x4);
+
+                    Vector2 Screen;
+                    if (WorldToScreen(worldPos, &Screen, camRot, camLoc, fov))
+                    {
+                        Vector3 headPos = Vector3(worldPos.x, worldPos.y, worldPos.z + 100);
+
+                        Vector2 ScreenTop;
+                        if (WorldToScreen(headPos, &ScreenTop, camRot, camLoc, fov))
+                        {
+                            int hi = (Screen.y - ScreenTop.y) * 2;
+                            int wi = hi * 0.65;
+
+                            DrawBox(ScreenTop.x - wi / 2, ScreenTop.y, wi, hi, { 1.0f, 0.0f, 0.0f, 1.0f });
+                        }
+                    }
+                }
             }
         }
     }

@@ -51,6 +51,5 @@ namespace features {
 	}
 
 	inline bool fastBlackscreen = false;
-	inline bool fastThroables = false;
 	inline bool ESP = false;
 }

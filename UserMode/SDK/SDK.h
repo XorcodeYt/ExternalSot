@@ -145,22 +145,19 @@ struct HumanoidActionStateCreatorDefinition
 
 struct DeadActionStateParams
 {
-    static const uintptr_t FadeDelay = 0x0;
-    static const uintptr_t FadeDuration = 0x4;
-    static const uintptr_t FadeEventTimeout = 0x8;
-    static const uintptr_t FadeServerTimeout = 0xC;
-    static const uintptr_t DeathCameraBlackFadeDelay = 0x24;
-    static const uintptr_t DeathCameraBlackFadeDuration = 0x28;
-    static const uintptr_t DeathCameraBlackFadeEventTimeout = 0x2C;
-    static const uintptr_t DeathCameraBlackFadeServerTimeout = 0x30;
-    static const uintptr_t DeathCameraDelayBeforeEvaporate = 0x44;
-    static const uintptr_t DeathCameraDelay = 0x4C;
+    static const uintptr_t FadeColour = 0x10;
+    static const uintptr_t DeathCameraBlackFadeColour = 0x34;
 };
 
 struct LeaveGhostShipActionStateParams
 {
-    static const uintptr_t FadeDelay = 0x0;
-    static const uintptr_t FadeDuration = 0x4;
-    static const uintptr_t FadeEventTimeout = 0x8;
-    static const uintptr_t FadeServerTimeout = 0xC;
+    static const uintptr_t FadeColour = 0x10;
+};
+
+struct LinearColor
+{
+    static const uintptr_t R = 0x0;
+    static const uintptr_t G = 0x4;
+    static const uintptr_t B = 0x8;
+    static const uintptr_t A = 0xc;
 };
