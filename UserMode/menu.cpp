@@ -1,11 +1,16 @@
 #include "menu.h"
 #include "features.h"
+#include "overlay.h"
 
 #include <dwmapi.h>
 #include <d3d11.h>
 #include "ImGui/imgui.h"
 #include "ImGui/imgui_impl_dx11.h"
 #include "ImGui/imgui_impl_win32.h"
+
+#include <cmath>
+#include <string>
+#include <vector>
 
 namespace Menu {
 
@@ -43,6 +48,7 @@ namespace Menu {
             ImGui::Checkbox("Center Dot", &features::crosshair::centerDot);
 
             ImGui::Separator();
+            ImGui::Checkbox("Enalbe Tweaks", &features::enalbeTweaks);
             ImGui::Checkbox("QS", &features::QS);
             ImGui::Checkbox("fastReload", &features::fastReload);
             ImGui::Checkbox("fastShoot", &features::fastShoot);
@@ -55,20 +61,12 @@ namespace Menu {
             ImGui::Checkbox("noSprint", &features::noSprint);
             ImGui::Checkbox("noZoom", &features::noZoom);
             ImGui::SliderFloat("FOV Value", &features::fov_value, 60.0f, 160.0f, "%.1f");
-            ImGui::SliderFloat("Cannon FOV", &features::cannon_fov, 60.0f, 160.0f, "%.1f");
-            ImGui::SliderFloat("Capstan FOV", &features::capstan_fov, 60.0f, 160.0f, "%.1f");
-            ImGui::SliderFloat("Ladder FOV", &features::ladder_fov, 60.0f, 160.0f, "%.1f");
-            ImGui::SliderFloat("Wheel FOV", &features::wheel_fov, 60.0f, 160.0f, "%.1f");
-            ImGui::SliderFloat("Map FOV", &features::map_fov, 60.0f, 160.0f, "%.1f");
-            ImGui::SliderFloat("Rowboat FOV", &features::roboat_fov, 60.0f, 160.0f, "%.1f");
-            ImGui::SliderFloat("Sails FOV", &features::sails_fov, 60.0f, 160.0f, "%.1f");
-            ImGui::SliderFloat("TaleBook FOV", &features::talebook_fov, 60.0f, 160.0f, "%.1f");
-            ImGui::SliderFloat("Barrel FOV", &features::bareel_fov, 60.0f, 160.0f, "%.1f");
 
             ImGui::Separator();
 
             ImGui::Checkbox("ESP", &features::ESP);
-            ImGui::Checkbox("NoFog", &features::noFog);
+            ImGui::Checkbox("Aimbot", &features::aimbot);
+            ImGui::DragFloat("SCALE fine", &features::scale, 0.0001f, 0.0001f, 1.0f, "%.4f");
 
             ImGui::EndTable();
         }
@@ -131,6 +129,88 @@ namespace Menu {
         }
     }
 
+    inline float NormalizeAngle(float angle) {
+        while (angle < 0) angle += 360.0f;
+        while (angle >= 360) angle -= 360.0f;
+        return angle;
+    }
+
+    inline float AngleDelta(float a, float b) {
+        float diff = fmodf(a - b + 540.0f, 360.0f) - 180.0f;
+        return diff;
+    }
+
     void RenderHUD()
-    {}
+    {
+        auto& io = ImGui::GetIO();
+        float screenWidth = io.DisplaySize.x;
+        float compassCenterX = screenWidth * 0.5f;
+        float compassY = 50.f;
+        float pixelsPerDegree = 3.0f;
+        float maxAngleVisible = 90.0f;
+
+        ImDrawList* drawList = ImGui::GetForegroundDrawList();
+        float baseAngle = NormalizeAngle(infos::playerRot);
+
+        for (int angleStep = 0; angleStep < 360; angleStep += 15) {
+            float angle = (float)angleStep;
+
+            float delta = AngleDelta(angle, baseAngle);
+
+            if (fabsf(delta) > maxAngleVisible)
+                continue;
+
+            float drawX = compassCenterX + delta * pixelsPerDegree;
+
+            float fade = 1.0f - (fabsf(delta) / maxAngleVisible);
+            int alpha = (int)(fade * 255.0f);
+
+            drawList->AddLine(
+                ImVec2(drawX, compassY),
+                ImVec2(drawX, compassY + 10),
+                IM_COL32(255, 255, 255, alpha),
+                2.0f
+            );
+
+            std::string label;
+            float textScale = 1.0f;
+
+            if (fmod(angle, 90.0f) == 0.0f) {
+                if (angle == 0) label = "N";
+                else if (angle == 90) label = "E";
+                else if (angle == 180) label = "S";
+                else if (angle == 270) label = "W";
+                textScale = 1.5f;
+            }
+            else if (fmod(angle, 45.0f) == 0.0f) {
+                if (angle == 45) label = "NE";
+                else if (angle == 135) label = "SE";
+                else if (angle == 225) label = "SW";
+                else if (angle == 315) label = "NW";
+                textScale = 1.2f;
+            }
+            else {
+                label = std::to_string((int)angle);
+                textScale = 0.9f;
+            }
+
+            if (!label.empty()) {
+                ImVec2 textSize = ImGui::CalcTextSize(label.c_str());
+                drawList->AddText(
+                    ImVec2(drawX - (textSize.x * textScale) * 0.5f + 2.f, compassY - textSize.y * textScale - 5.0f),
+                    IM_COL32(255, 255, 255, alpha),
+                    label.c_str()
+                );
+            }
+        }
+
+        float triSize = 10.0f;
+        float triOffsetY = 40.0f;
+
+        ImVec2 p1(compassCenterX, compassY - 25 + triOffsetY);
+        ImVec2 p2(compassCenterX - triSize, compassY - 10 + triOffsetY);
+        ImVec2 p3(compassCenterX + triSize, compassY - 10 + triOffsetY);
+
+        drawList->AddTriangleFilled(p1, p2, p3, IM_COL32(255, 255, 255, 255));
+    }
 }

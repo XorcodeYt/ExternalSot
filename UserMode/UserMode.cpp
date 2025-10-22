@@ -7,6 +7,7 @@
 #include "ImGui/imgui.h"
 #include "ImGui/imgui_impl_dx11.h"
 #include "ImGui/imgui_impl_win32.h"
+#include "directx.h"
 
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dwmapi.lib")
@@ -128,6 +129,8 @@ INT WINAPI WinMain(HINSTANCE instance, HINSTANCE, PSTR, int cmd_show) {
     IDXGISwapChain* swap_chain{ nullptr };
     ID3D11RenderTargetView* render_target_view{ nullptr };
     D3D_FEATURE_LEVEL level{};
+
+    g_Renderer.Init(device, device_context);
 
     D3D11CreateDeviceAndSwapChain(
         nullptr,

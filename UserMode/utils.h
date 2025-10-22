@@ -6,52 +6,25 @@
 #include "ImGui/imgui.h"
 #include "ImGui/imgui_impl_dx11.h"
 #include "ImGui/imgui_impl_win32.h"
+#include "ue4/UE4.h"
 
 #include <string>
 #include <vector>
 #include <iostream>
 #include <stdexcept>
 #include <cstdint>
+#include <xmmintrin.h>
+#include <emmintrin.h>
 
 #define Assert( _exp ) ((void)0)
 #define PI 3.14159265358979323846f
 
-struct Vector3
+inline bool Vector3Equal(const Vector3& a, const Vector3& b, float epsilon = 0.001f)
 {
-    float x;
-    float y;
-    float z;
-
-    Vector3() : x(0), y(0), z(0) {}
-    Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-
-    Vector3 operator-(const Vector3& other) const
-    {
-        return Vector3(x - other.x, y - other.y, z - other.z);
-    }
-
-    float Dot(const Vector3& other) const
-    {
-        return x * other.x + y * other.y + z * other.z;
-    }
-
-    Vector3 operator+(const Vector3& other) const
-    {
-        return Vector3(x + other.x, y + other.y, z + other.z);
-    }
-
-    bool IsZero() const
-    {
-        return x == 0.0f && y == 0.0f && z == 0.0f;
-    }
-};
-
-struct Vector2
-{
-    float x;
-    float y;
-    float z;
-};
+    return (std::fabs(a.x - b.x) < epsilon) &&
+        (std::fabs(a.y - b.y) < epsilon) &&
+        (std::fabs(a.z - b.z) < epsilon);
+}
 
 inline bool WriteFloat(uintptr_t address, float value) {
 
@@ -74,21 +47,36 @@ inline bool WriteFloat(uintptr_t address, float value) {
     return result;
 }
 
-inline bool WriteBool(uintptr_t address, bool value) {
-
-    unsigned char buffer[sizeof(bool)];
-    std::memcpy(buffer, &value, sizeof(bool));
-
-    void* unmanagedPointer = std::malloc(sizeof(bool));
+inline bool WriteVector3(uintptr_t address, const Vector3& value)
+{
+    void* unmanagedPointer = std::malloc(sizeof(Vector3));
     if (!unmanagedPointer)
         return false;
 
-    std::memcpy(unmanagedPointer, buffer, sizeof(bool));
+    std::memcpy(unmanagedPointer, &value, sizeof(Vector3));
 
     bool result = comDriver::WriteMemory(
         reinterpret_cast<uintptr_t>(unmanagedPointer),
         address,
-        sizeof(bool)
+        sizeof(Vector3)
+    );
+
+    std::free(unmanagedPointer);
+    return result;
+}
+
+inline bool WriteByte(uintptr_t address, uint8_t value)
+{
+    void* unmanagedPointer = std::malloc(sizeof(uint8_t));
+    if (!unmanagedPointer)
+        return false;
+
+    std::memcpy(unmanagedPointer, &value, sizeof(uint8_t));
+
+    bool result = comDriver::WriteMemory(
+        reinterpret_cast<uintptr_t>(unmanagedPointer),
+        address,
+        sizeof(uint8_t)
     );
 
     std::free(unmanagedPointer);
@@ -180,6 +168,42 @@ inline int ReadInt(uintptr_t address)
         std::cerr << "[-] Failed to read int at 0x"
             << std::hex << address << std::dec << std::endl;
         throw std::runtime_error("ReadInt: DeviceIoControl failed");
+    }
+
+    return value;
+}
+
+inline FTransform ReadTransform(uintptr_t address)
+{
+    FTransform value{};
+
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(&value),
+        sizeof(FTransform)
+    ))
+    {
+        std::cerr << "[-] Failed to read FTransform at 0x"
+            << std::hex << address << std::dec << std::endl;
+        throw std::runtime_error("ReadTransform: DeviceIoControl failed");
+    }
+
+    return value;
+}
+
+inline FMatrix ReadFMatrix(uintptr_t address)
+{
+    FMatrix value{};
+
+    if (!comDriver::ReadMemory(
+        address,
+        reinterpret_cast<uintptr_t>(&value),
+        sizeof(FMatrix)
+    ))
+    {
+        std::cerr << "[-] Failed to read FTransform at 0x"
+            << std::hex << address << std::dec << std::endl;
+        throw std::runtime_error("ReadTransform: DeviceIoControl failed");
     }
 
     return value;
@@ -293,6 +317,16 @@ inline DWORD GetProcessIdByName(const std::wstring& processName)
     return pid;
 }
 
+inline void sendSpaceOnce() {
+    INPUT in[2] = {};
+    in[0].type = INPUT_KEYBOARD;
+    in[0].ki.wVk = VK_SPACE;
+    in[1].type = INPUT_KEYBOARD;
+    in[1].ki.wVk = VK_SPACE;
+    in[1].ki.dwFlags = KEYEVENTF_KEYUP;
+    SendInput(2, in, sizeof(INPUT));
+}
+
 inline void LogError(std::string message) {
     std::cerr << "[-] " << message << std::endl;
 }
@@ -305,33 +339,10 @@ inline void LogSucces(std::string message) {
     std::cerr << "[+] " << message << std::endl;
 }
 
-inline int GetID(uintptr_t actor)
-{
-    return *(int*)(actor + 0x18);
-}
-
 inline std::string GetNameFromId(int ID, uintptr_t GNamesAddress) {
     uintptr_t namePtr = ReadUIntPtr(GNamesAddress + int(ID / 0x4000) * 0x8);
     uintptr_t name = ReadUIntPtr(namePtr + 0x8 * int(ID % 0x4000));
     return ReadString(name + 0xC, 64);
-}
-
-
-struct Color
-{
-    float r, g, b, a;
-};
-
-inline void DrawBox(int x, int y, int width, int height, Color color)
-{
-    ImDrawList* draw = ImGui::GetBackgroundDrawList();
-
-    ImU32 col = ImGui::ColorConvertFloat4ToU32(ImVec4(color.r, color.g, color.b, color.a));
-
-    ImVec2 p1(x, y);
-    ImVec2 p2(x + width, y + height);
-
-    draw->AddRect(p1, p2, col, 0.0f, 0, 1.5f);
 }
 
 struct vMatrix
@@ -385,13 +396,17 @@ inline vMatrix Matrix(Vector3 rot, Vector3 origin)
     matrix[2][2] = CR * CP;
     matrix[2][3] = 0.f;
 
+
+
     return matrix;
 }
 
-inline bool WorldToScreen(Vector3 world, Vector2* screen, Vector3 camRot, Vector3 camLoc, float camFov) {
+inline bool WorldToScreen(Vector3 origin, Vector2* out, const Vector3 cameraLocation, const Vector3 cameraRotation, const float fov) {
     Vector3 Screenlocation = Vector3(0, 0, 0);
+    Vector3 Rotation = Vector3(cameraRotation.x, cameraRotation.y, cameraRotation.z);
+    Vector3 Location = Vector3(cameraLocation.x, cameraLocation.y, cameraLocation.z);
 
-    vMatrix tempMatrix = Matrix(camRot, Vector3(0, 0, 0));
+    vMatrix tempMatrix = Matrix(Rotation, Vector3(0, 0, 0));
 
     Vector3 vAxisX, vAxisY, vAxisZ;
 
@@ -399,19 +414,160 @@ inline bool WorldToScreen(Vector3 world, Vector2* screen, Vector3 camRot, Vector
     vAxisY = Vector3(tempMatrix[1][0], tempMatrix[1][1], tempMatrix[1][2]);
     vAxisZ = Vector3(tempMatrix[2][0], tempMatrix[2][1], tempMatrix[2][2]);
 
-    Vector3 vDelta = world - camLoc;
+    Vector3 vDelta = origin - Location;
     Vector3 vTransformed = Vector3(vDelta.Dot(vAxisY), vDelta.Dot(vAxisZ), vDelta.Dot(vAxisX));
 
     if (vTransformed.z < 1.f)
         vTransformed.z = 1.f;
 
-    float ScreenCenterX = ImGui::GetIO().DisplaySize.x / 2;
-    float ScreenCenterY = ImGui::GetIO().DisplaySize.y / 2;
+    auto& io = ImGui::GetIO();
+    float FovAngle = fov;
+    float ScreenCenterX = io.DisplaySize.x * 0.5f;
+    float ScreenCenterY = io.DisplaySize.y * 0.5f;
 
-    auto tmpFOV = tanf(camFov * (float)PI / 360.f);
+    out->x = ScreenCenterX + vTransformed.x * (ScreenCenterX / tanf(FovAngle * static_cast<float>(PI) / 360.f)) / vTransformed.z;
+    out->y = ScreenCenterY - vTransformed.y * (ScreenCenterX / tanf(FovAngle * static_cast<float>(PI) / 360.f)) / vTransformed.z;
 
-    screen->x = ScreenCenterX + vTransformed.x * (ScreenCenterX / tmpFOV) / vTransformed.z;
-    screen->y = ScreenCenterY - vTransformed.y * (ScreenCenterX / tanf(camFov * (float)PI / 360.f)) / vTransformed.z;
 
     return true;
 }
+
+inline void DrawBox2D_ImGui(float x, float y, float w, float h, ImColor color, float thickness = 1.5f) {
+    ImDrawList* drawList = ImGui::GetForegroundDrawList();
+    drawList->AddRect(
+        ImVec2(x, y),
+        ImVec2(x + w, y + h),
+        color,
+        0.0f,
+        0,
+        thickness
+    );
+}
+
+inline void PrintTransform(const FTransform& transform)
+{
+    std::cout << std::fixed;
+    std::cout << "[FTransform]\n";
+    std::cout << "  Rotation  (x,y,z,w): "
+        << transform.Rotation.X << ", "
+        << transform.Rotation.Y << ", "
+        << transform.Rotation.Z << ", "
+        << transform.Rotation.W << "\n";
+    std::cout << "  Translation (x,y,z): "
+        << transform.Translation.X << ", "
+        << transform.Translation.Y << ", "
+        << transform.Translation.Z << "\n";
+    std::cout << "  Scale       (x,y,z): "
+        << transform.Scale3D.X << ", "
+        << transform.Scale3D.Y << ", "
+        << transform.Scale3D.Z << "\n";
+}
+
+inline void MoveMouse(int x, int y)
+{
+    INPUT input = { 0 };
+    input.type = INPUT_MOUSE;
+    input.mi.dx = x;
+    input.mi.dy = y;
+    input.mi.dwFlags = MOUSEEVENTF_MOVE;
+    SendInput(1, &input, sizeof(INPUT));
+}
+
+inline float NormalizeAngle(float angle)
+{
+    while (angle > 180.0f) angle -= 360.0f;
+    while (angle < -180.0f) angle += 360.0f;
+    return angle;
+}
+
+inline uintptr_t GetClosestActorToCrosshair(const std::vector<uintptr_t>& actors, Vector3 camLoc, Vector3 camRot, float fov)
+{
+    if (actors.empty())
+        return 0;
+
+    auto& io = ImGui::GetIO();
+    float screenCenterX = io.DisplaySize.x * 0.5f;
+    float screenCenterY = io.DisplaySize.y * 0.5f;
+
+    uintptr_t closestActor = 0;
+    float bestDistance = FLT_MAX;
+
+    for (uintptr_t actor : actors)
+    {
+        if (!actor) continue;
+
+        uintptr_t rootComponent = ReadUIntPtr(actor + AActor::RootComponent);
+        if (!rootComponent) continue;
+
+        Vector3 worldPos = ReadVector3(rootComponent + USceneComponent::WorldLocation);
+        if (worldPos.IsZero()) continue;
+
+        Vector2 screenPos;
+        if (!WorldToScreen(worldPos, &screenPos, camLoc, camRot, fov +15 ))
+            continue;
+
+        uintptr_t healthComponent = ReadUIntPtr(actor + AAthenaCharacter::HealthComponent);
+        if (!healthComponent)
+            continue;
+
+        float health = ReadFloat(healthComponent + UHealthComponent::CurrentHealthInfo);
+        if (health <= 0.0f)
+            continue;
+
+        float dx = screenPos.x - screenCenterX;
+        float dy = screenPos.y - screenCenterY;
+        float distanceToCrosshair = sqrtf(dx * dx + dy * dy);
+
+        if (distanceToCrosshair < bestDistance)
+        {
+            bestDistance = distanceToCrosshair;
+            closestActor = actor;
+        }
+    }
+
+    return closestActor;
+}
+
+inline Vector3 GetSocketWorldPos(uint64_t meshComponent, int boneIndex)
+{
+    uintptr_t boneArray = ReadUIntPtr(meshComponent + 0x5C8);
+    if (!boneArray)
+        boneArray = ReadUIntPtr(meshComponent + 0x5C8 + 0x10);
+    if (!boneArray)
+        return { 0.f, 0.f, 0.f };
+
+    FTransform boneTransform = ReadTransform(boneArray + boneIndex * sizeof(FTransform));
+    FTransform compToWorld = ReadTransform(meshComponent + 0x140);
+
+    /*compToWorld.Scale3D.X *= 0.8;
+    compToWorld.Scale3D.Y *= 0.8;
+    compToWorld.Scale3D.Z *= 0.8;
+
+    compToWorld.Translation.Z += 30.f;*/
+
+    FMatrix boneM = boneTransform.ToMatrixWithScale();
+    FMatrix compM = compToWorld.ToMatrixWithScale();
+    FMatrix worldMatrix = boneM * compM;
+
+
+    Vector3 worldPos;
+    worldPos.x = worldMatrix.M[3][0];
+    worldPos.y = worldMatrix.M[3][1];
+    worldPos.z = worldMatrix.M[3][2];
+
+    return worldPos;
+}
+
+const BYTE bodyHead[] = { 4, 5, 6, 51, 7, 6, 80, 7, 8, 9 };
+const BYTE neckHandR[] = { 80, 81, 82, 83, 84 };
+const BYTE neckHandL[] = { 51, 52, 53, 54, 55 };
+const BYTE bodyFootR[] = { 4, 111, 112, 113, 114 };
+const BYTE bodyFootL[] = { 4, 106, 107, 108, 109 };
+
+const std::pair<const BYTE*, const BYTE> skeleton[] = {
+    { bodyHead,  10 },
+    { neckHandR,  5 },
+    { neckHandL,  5 },
+    { bodyFootR,  5 },
+    { bodyFootL,  5 }
+};

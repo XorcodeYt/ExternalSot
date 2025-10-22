@@ -18,6 +18,7 @@ namespace features {
 	inline bool noSprint = false;
 
 	//Weapon
+	inline bool enalbeTweaks = false;
 	inline bool QS = false;
 	inline bool fastReload = false;
 	inline bool fastShoot = false;
@@ -51,5 +52,11 @@ namespace features {
 	}
 
 	inline bool ESP = false;
-	inline bool noFog = false;
+	inline bool aimbot = false;
+	inline float scale = 0.0f;
+
+	namespace freecam {
+		inline bool enabled = false;
+		inline float freecam_Speed = 8.0f;
+	}
 }

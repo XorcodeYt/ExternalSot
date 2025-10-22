@@ -1,9 +1,13 @@
 #pragma once
 #include <Windows.h>
 
-static const uintptr_t GWorld = 0x8BF8DD0;
-static const uintptr_t GNames = 0x8B1CF88;
-static const uintptr_t GObjects = 0x8B21148 - 0x8;
+//3.5.2
+
+static const uintptr_t GWorld = 0x8C6EB90;
+static const uintptr_t GNames = 0x8B92D68;
+static const uintptr_t GObjects = 0x8B96EF0 - 0x8;
+static const uintptr_t ComponentToWorld = 0x140;
+static const uintptr_t BoneArray = 0x5C8;
 
 struct UWorld
 {
@@ -25,7 +29,8 @@ struct AActor
 
 struct USceneComponent
 {
-    static const uintptr_t RelativeLocation = 0xF8;
+    static const uintptr_t WorldLocation = 0x11C;
+    static const uintptr_t WorldTransform= 0x1C0;
 };
 
 struct UGameInstance
@@ -42,6 +47,12 @@ struct APlayerController
 {
     static const uintptr_t AcknowledgedPawn = 0x410;
     static const uintptr_t PlayerCameraManager = 0x430;
+    static const uintptr_t ControlRot = 0x3d0;
+};
+
+struct OnlineAthenaPlayerController
+{
+    static const uintptr_t IdleDisconnectEnabled = 0x1a71;
 };
 
 struct APawn
@@ -56,7 +67,7 @@ struct APlayerState
 
 struct AAthenaCharacter
 {
-    static const uintptr_t WieldedItemComponent = 0x870;
+    static const uintptr_t WieldedItemComponent = 0x870;    
     static const uintptr_t HealthComponent = 0x8A0;
     static const uintptr_t ActionStateCreatorDefinition = 0x7c0;
 };
@@ -69,7 +80,7 @@ struct UHealthComponent
 
 struct FCurrentHealthInfo
 {
-    static const uintptr_t Health = 0x00;
+    static const uintptr_t Health = 0x0;
 };
 
 struct AAthenaPlayerCharacter
@@ -90,7 +101,7 @@ struct AProjectileWeapon
 struct WeaponParameters
 {
     static const uintptr_t InAimFOV = 0x198;
-    static const uintptr_t EquipDuration = 0x0C;
+    static const uintptr_t EquipDuration = 0xC;
     static const uintptr_t IntoAimingDuration = 0x10;
     static const uintptr_t RecoilDuration = 0x14;
     static const uintptr_t ReloadDuration = 0x18;
@@ -105,6 +116,7 @@ struct WeaponParameters
 struct AthenaGameState
 {
     static const uintptr_t ProjectileCooldownService = 0x808;
+    static const uintptr_t StormService = 0x5c8;
 };
 
 struct ProjectileCooldownServiceSettings
@@ -135,8 +147,6 @@ struct FMinimalViewInfo
     static const uintptr_t FOV = 0x28;
 };
 
-// fast death
-
 struct HumanoidActionStateCreatorDefinition
 {
     static const uintptr_t LeaveGhostShipParams = 0x920;
@@ -160,4 +170,10 @@ struct LinearColor
     static const uintptr_t G = 0x4;
     static const uintptr_t B = 0x8;
     static const uintptr_t A = 0xc;
+};
+
+struct LightingController
+{
+    static const uintptr_t Fog = 0x778;
+    static const uintptr_t UnderwaterFog = 0x780;
 };

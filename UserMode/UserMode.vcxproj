@@ -117,14 +117,17 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <LanguageStandard_C>stdclatest</LanguageStandard_C>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="cheat.cpp" />
+    <ClCompile Include="directx.cpp" />
     <ClCompile Include="features.h" />
     <ClCompile Include="ImGui\imgui.cpp" />
     <ClCompile Include="ImGui\imgui_demo.cpp" />
@@ -134,10 +137,13 @@
     <ClCompile Include="ImGui\imgui_tables.cpp" />
     <ClCompile Include="ImGui\imgui_widgets.cpp" />
     <ClCompile Include="menu.cpp" />
+    <ClCompile Include="ue4\Transform.cpp" />
+    <ClCompile Include="ue4\UE4.cpp" />
     <ClCompile Include="UserMode.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="cheat.h" />
+    <ClInclude Include="directx.h" />
     <ClInclude Include="driver_com.h" />
     <ClInclude Include="ImGui\font.h" />
     <ClInclude Include="ImGui\imconfig.h" />
@@ -151,7 +157,19 @@
     <ClInclude Include="ImGui\textures.h" />
     <ClInclude Include="ioctl.h" />
     <ClInclude Include="menu.h" />
+    <ClInclude Include="overlay.h" />
     <ClInclude Include="SDK\SDK.h" />
+    <ClInclude Include="ue4\Array.h" />
+    <ClInclude Include="ue4\Color.h" />
+    <ClInclude Include="ue4\Math.h" />
+    <ClInclude Include="ue4\Matrix.h" />
+    <ClInclude Include="ue4\Quat.h" />
+    <ClInclude Include="ue4\Rotator.h" />
+    <ClInclude Include="ue4\Transform.h" />
+    <ClInclude Include="ue4\UE4.h" />
+    <ClInclude Include="ue4\Vector.h" />
+    <ClInclude Include="ue4\Vector2D.h" />
+    <ClInclude Include="ue4\Vector4.h" />
     <ClInclude Include="utils.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
